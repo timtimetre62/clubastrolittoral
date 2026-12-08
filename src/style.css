@@ -141,3 +141,35 @@ form.mini input, form.mini select {
 .cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 10px; margin-bottom: 8px; }
 .cats label { padding: 3px 0 !important; font-size: 13px; }
 .cats small { color: var(--doux); }
+
+/* Ce soir : planificateur */
+.verdict { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 10px 0 2px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--bord); }
+.verdict strong { font-size: 18px; }
+.verdict span { font-variant-numeric: tabular-nums; color: var(--doux); white-space: nowrap; }
+.verdict.bon { background: rgba(60, 160, 100, 0.25); border-color: #3c8a52; }
+.verdict.moyen { background: rgba(220, 170, 60, 0.2); border-color: #a07a2a; }
+.verdict.mauvais { background: rgba(200, 70, 70, 0.2); border-color: #8a3c3c; }
+.frise { position: relative; height: 74px; margin: 12px 0 4px; }
+.frise-ciel { position: absolute; inset: 0 0 20px; display: flex; border-radius: 8px; overflow: hidden; }
+.frise-ciel i { flex: 1; }
+.frise-nuages { position: absolute; inset: 0 0 20px; pointer-events: none; }
+.frise-nuages i { position: absolute; bottom: 0; background: rgba(210, 215, 230, 0.55); border-top: 2px solid rgba(240, 240, 250, 0.8); pointer-events: auto; }
+.frise-nuages i.clair { background: rgba(210, 215, 230, 0.25); }
+.frise-heures { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; font-size: 11px; color: var(--doux); }
+.frise-heures span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.maintenant { position: absolute; top: -3px; bottom: 17px; width: 2px; background: var(--accent); }
+.c-jour { background: #5b8fd6; }
+.c-civil { background: #3a5aa0; }
+.c-nautique { background: #253e78; }
+.c-astro { background: #18295a; }
+.c-lune { background: #2c3550; }
+.c-noire { background: #04060d; }
+.c-nuage { background: rgba(210, 215, 230, 0.55); }
+.legende { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--doux); margin: 0 0 8px; }
+.legende span { display: inline-flex; align-items: center; gap: 5px; }
+.legende i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--bord); }
+.soir-objets li { align-items: flex-start; padding: 8px 4px; }
+.soir-objets em { font-style: normal; font-size: 13px; margin: 3px 0; }
+.soir-objets .conseil { color: var(--accent); }
+.soir-objets .alt { text-align: right; }
+#panneau-soir a { color: var(--accent); }

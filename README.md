@@ -37,6 +37,22 @@ et fonctionne ensuite hors connexion.
   la magnitude limite de l'instrument) et « Astrophoto grand champ » (selon
   la taille du champ), liste des objets visibles triée par hauteur.
 
+## Planificateur de soirée (« Ce soir »)
+
+- Météo de la nuit heure par heure (nuages bas, moyens, hauts, rafales,
+  humidité) avec [Open-Meteo](https://open-meteo.com) (gratuit, sans clé),
+  et un verdict : « Belle nuit en vue », « Éclaircies possibles » ou
+  « Ciel couvert ». Les prévisions restent disponibles hors connexion.
+- Frise de la nuit : jour, crépuscules, nuit noire, Lune levée, avec les
+  nuages prévus par-dessus. Fenêtre de nuit noire sans Lune.
+- « À voir cette nuit » : une sélection d'environ 55 incontournables classés
+  en Débutant, Confirmé et Astrophoto, triés selon le temps passé au-dessus
+  de 30°, avec l'heure et la hauteur au meilleur moment.
+- Conseil de matériel du club pour chaque objet : instrument et grossissement
+  en visuel, couple télescope + caméra en astrophoto (champ, remplissage,
+  échantillonnage, mosaïque si nécessaire).
+- Lieu par défaut : le terrain du club à Pernes-lès-Boulogne.
+
 ## Feuille de route
 
 1. ✅ Carte du ciel de base
