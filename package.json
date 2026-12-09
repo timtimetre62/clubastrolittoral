@@ -13,10 +13,13 @@
   },
   "dependencies": {
     "astronomy-engine": "^2.1.19",
+    "leaflet": "^1.9.4",
     "peerjs": "^1.5.5",
-    "qrcode-generator": "^2.0.4"
+    "qrcode-generator": "^2.0.4",
+    "satellite.js": "^6.0.1"
   },
   "devDependencies": {
+    "@types/leaflet": "1.9",
     "d3-celestial": "^0.7.35",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
