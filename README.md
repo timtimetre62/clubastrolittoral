@@ -53,6 +53,26 @@ et fonctionne ensuite hors connexion.
   échantillonnage, mosaïque si nécessaire).
 - Lieu par défaut : le terrain du club à Pernes-lès-Boulogne.
 
+## Astro-Quiz du club
+
+Un quiz d'astronomie à jouer ensemble : l'animateur projette la partie, les
+membres répondent sur leur téléphone. Page `quiz.html`, accessible depuis le
+menu Affichage de la carte.
+
+- 72 questions en trois niveaux (Débutant, Intermédiaire, Expert), dont des
+  questions sur le matériel du club, avec un « Le saviez-vous ? » après chaque
+  réponse.
+- Les joueurs rejoignent avec un QR code ou un code de 4 lettres. Points selon
+  la rapidité, bonus de série, classement après chaque question et podium.
+- Entraînement seul sur téléphone.
+- « Questions du club » : ajouter ses propres questions, puis les copier vers
+  l'ordinateur qui anime.
+- Les téléphones se connectent directement à l'écran de l'animateur (WebRTC,
+  bibliothèque PeerJS). Seule la mise en relation passe par le serveur public
+  gratuit de PeerJS. Pour utiliser plutôt le futur serveur du club, construire
+  avec `VITE_PEER_HOST`, `VITE_PEER_PORT`, `VITE_PEER_PATH` et
+  `VITE_PEER_SECURE` (serveur [peerjs-server](https://github.com/peers/peerjs-server)).
+
 ## Feuille de route
 
 1. ✅ Carte du ciel de base
