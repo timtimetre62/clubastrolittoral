@@ -254,7 +254,49 @@ function echelle() {
     <g font-family="system-ui" font-weight="700" font-size="11" fill="#5a3e14"><text x="222" y="208" text-anchor="middle">Soleil de 1 m : Jupiter à 560 m</text></g>`);
 }
 
+// ---------------------------------------------------------------- Parcours de formation
+
+function formation() {
+  const id = 'if';
+  const marches: [number, number, string, string][] = [[62, 150, '#7fb2ff', '1'], [142, 124, '#ffd166', '2'], [222, 98, '#5fd39a', '3'], [302, 72, '#ff9ec9', '4']];
+  return svg(`<defs>${defsCommuns(id, '#050716', '#1a1f52')}
+      <linearGradient id="${id}-chemin" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7fb2ff"/><stop offset=".5" stop-color="#ffd166"/><stop offset="1" stop-color="#ff9ec9"/></linearGradient>
+      <radialGradient id="${id}-gloire"><stop offset="0" stop-color="#ffd166" stop-opacity=".55"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#${id}-ciel)"/>${etoiles(id, 77, 130)}
+    <circle cx="352" cy="46" r="60" fill="url(#${id}-gloire)"/>
+    <path d="M14 190 Q 34 176 ${marches.map(([x, y]) => `${x} ${y}`).join(' T ')} T 360 44" stroke="url(#${id}-chemin)" stroke-width="4" fill="none" stroke-dasharray="1 9" stroke-linecap="round" opacity=".9"/>
+    ${marches.map(([x, y, c, t]) => `<g transform="translate(${x} ${y})" filter="url(#${id}-lueur)"><circle r="17" fill="${c}"/><circle r="13" fill="none" stroke="#0a0d1f" stroke-opacity=".4" stroke-dasharray="2 2.5"/>
+      <text y="6" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="17" fill="#0a0d1f">${t}</text></g>`).join('')}
+    <g transform="translate(360 44)" filter="url(#${id}-lueur)"><path d="M0 -16 l4.7 10 11 1.3 -8.2 7.5 2.2 10.8 -9.7 -5.4 -9.7 5.4 2.2 -10.8 -8.2 -7.5 11 -1.3z" fill="#fff2c4"/></g>
+    <g font-family="system-ui" font-weight="700" font-size="10.5" fill="#dfe6ff" opacity=".9">
+      <text x="62" y="180" text-anchor="middle">Ciel</text><text x="142" y="154" text-anchor="middle">Instrument</text><text x="222" y="128" text-anchor="middle">Observer</text><text x="302" y="102" text-anchor="middle">Astrophoto</text></g>`);
+}
+
+// ---------------------------------------------------------------- Mise en station
+
+function polaire() {
+  const id = 'ip';
+  const cx = 200, cy = 110, R = 92, r = 34;
+  return svg(`<defs>${defsCommuns(id, '#03040c', '#0b1030')}
+      <radialGradient id="${id}-champ"><stop offset="0" stop-color="#0d1430"/><stop offset=".85" stop-color="#060918"/><stop offset="1" stop-color="#000"/></radialGradient>
+      <clipPath id="${id}-clip"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath></defs>
+    <rect width="${W}" height="${H}" fill="url(#${id}-ciel)"/>${etoiles(id, 19, 70)}
+    <circle cx="${cx}" cy="${cy}" r="${R + 10}" fill="#0b0f22" stroke="#2a3670" stroke-width="2"/>
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#${id}-champ)"/>
+    <g clip-path="url(#${id}-clip)">${etoiles(id + 'b', 5, 40)}
+      <g stroke="#ff4d4d" stroke-width="1.3" fill="none" opacity=".9">
+        <path d="M${cx - R} ${cy}h${2 * R}M${cx} ${cy - R}v${2 * R}"/><circle cx="${cx}" cy="${cy}" r="${r}"/><circle cx="${cx}" cy="${cy}" r="${r * 2}" stroke-dasharray="3 5" opacity=".6"/>
+        ${Array.from({ length: 12 }, (_, h) => { const a = (h / 12) * 2 * Math.PI; return `<path d="M${(cx + Math.sin(a) * r * 0.82).toFixed(1)} ${(cy - Math.cos(a) * r * 0.82).toFixed(1)}L${(cx + Math.sin(a) * r * 1.18).toFixed(1)} ${(cy - Math.cos(a) * r * 1.18).toFixed(1)}"/>`; }).join('')}
+      </g>
+      <g font-family="system-ui" font-weight="700" font-size="11" fill="#ff6b6b" text-anchor="middle"><text x="${cx}" y="${cy - r * 1.55 + 4}">12</text><text x="${cx + r * 1.55}" y="${cy + 4}">3</text><text x="${cx}" y="${cy + r * 1.55 + 4}">6</text><text x="${cx - r * 1.55}" y="${cy + 4}">9</text></g>
+      <circle cx="${(cx + Math.sin(2.2) * r).toFixed(1)}" cy="${(cy - Math.cos(2.2) * r).toFixed(1)}" r="8" fill="none" stroke="#ffb347" stroke-width="2.2"/>
+      <g filter="url(#${id}-lueur)"><circle cx="${(cx + Math.sin(2.2) * r).toFixed(1)}" cy="${(cy - Math.cos(2.2) * r).toFixed(1)}" r="3.2" fill="#fff"/></g>
+    </g>
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#000" stroke-opacity=".6" stroke-width="10"/>
+    <g font-family="system-ui" font-weight="800" fill="#fff"><text x="24" y="196" font-size="13" fill="#9fb2ff">Polaire à</text><text x="24" y="214" font-size="17">4 h 15</text></g>`);
+}
+
 export const ILLUSTRATIONS: Record<string, () => string> = {
   'carte.html': carte, 'quiz.html': quiz, 'compte.html': compte, 'meteores.html': meteores, 'aurores.html': aurores,
-  'cadrage.html': cadrage, 'lumiere.html': lumiere, 'chant.html': chant, 'echelle.html': echelle,
+  'cadrage.html': cadrage, 'formation.html': formation, 'polaire.html': polaire, 'lumiere.html': lumiere, 'chant.html': chant, 'echelle.html': echelle,
 };

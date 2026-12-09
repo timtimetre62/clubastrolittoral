@@ -91,7 +91,7 @@ export function couleurCI(ci: number): [number, number, number] {
 // ---------------------------------------------------------------- En-tête commun
 
 const OUTILS: [string, string][] = [
-  ['carte.html', 'Carte du ciel'], ['cadrage.html', 'Cadrage'], ['lumiere.html', 'Voyage de la lumière'],
+  ['formation.html', 'Formation'], ['carte.html', 'Carte du ciel'], ['polaire.html', 'Mise en station'], ['cadrage.html', 'Cadrage'], ['lumiere.html', 'Voyage de la lumière'],
   ['chant.html', 'Le ciel qui chante'], ['echelle.html', 'Système solaire à l’échelle'], ['compte.html', 'Rendez-vous du ciel'],
   ['meteores.html', 'Étoiles filantes'], ['aurores.html', 'Aurores'],
 ];

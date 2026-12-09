@@ -12,11 +12,13 @@ const mouvement = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------------------------------------------------------------- Tuiles
 
 const TUILES: [string, string, string, string][] = [
+  ['formation.html', 'Parcours de formation', 'Quatre niveaux, du premier regard au ciel jusqu’à l’astrophoto : leçons courtes, calculateurs, mini-quiz, badges et mode projection pour les séances au local.', 'Se former'],
   ['carte.html', 'Carte du ciel et soirées', 'Le ciel en direct depuis le terrain du club, la météo et le programme de la soirée d’observation avec les objets à viser.', 'Préparer la soirée'],
   ['quiz.html', 'Astro-Quiz du club', 'Le quiz à jouer ensemble sur grand écran, chacun répond sur son téléphone. Trois niveaux, profils et classement.', 'Animer'],
   ['compte.html', 'Rendez-vous du ciel', 'Compte à rebours des éclipses, étoiles filantes, oppositions et passages de l’ISS au-dessus du club.', 'Préparer la soirée'],
   ['meteores.html', 'Étoiles filantes et bolides', 'Les essaims de la nuit, le comptage façon IMO, le signalement d’un bolide et ce que racontent ses couleurs.', 'Observer'],
   ['aurores.html', 'Aurores boréales', 'Prévisions en direct, ovale auroral sur le globe et simulation de notre horizon nord selon l’indice Kp.', 'Observer'],
+  ['polaire.html', 'Mise en station', 'Où placer la Polaire dans le viseur ce soir, et un entraînement chronométré aux vis d’altitude et d’azimut.', 'Se former'],
   ['cadrage.html', 'Simulateur de cadrage', 'Un objet, tous les télescopes et caméras du club : voyez lequel cadre le mieux avant la soirée.', 'Astrophoto'],
   ['lumiere.html', 'Le voyage de la lumière', 'Entrez votre date de naissance : quelle étoile vous envoie ce soir une lumière partie ce jour-là ?', 'Émerveiller'],
   ['chant.html', 'Le ciel qui chante', 'Les étoiles d’une constellation transformées en musique : la hauteur, l’éclat et la couleur deviennent des notes.', 'Émerveiller'],
@@ -60,7 +62,7 @@ style.textContent = `
   .rubrique { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 26px 0 16px; }
   .rubrique h2 { font-size: clamp(26px, 3vw, 34px); margin: 0; letter-spacing: -.01em; }
   .rubrique span { color: var(--doux); }
-  .tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 20px; perspective: 1400px; }
+  .tuiles { display: grid; grid-auto-flow: dense; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 20px; perspective: 1400px; }
   .tuile { --mx: 50%; --my: 50%; --rx: 0deg; --ry: 0deg; position: relative; display: grid; grid-template-rows: 210px auto; border-radius: 22px; overflow: hidden; isolation: isolate;
     background: linear-gradient(180deg, #121a3f, #0b1130); border: 1px solid #ffffff1c; color: var(--texte); text-decoration: none;
     transform: rotateX(var(--rx)) rotateY(var(--ry)); transform-style: preserve-3d; transition: transform .25s ease-out, box-shadow .25s, border-color .25s;
@@ -157,12 +159,12 @@ app.innerHTML = `
       <div class="surtitre">${embleme}Pernes-lès-Boulogne · Côte d’Opale</div>
       <h1 class="titre">Club Astro Littoral</h1>
       <p class="accroche">Toutes les applis du club pour préparer les soirées, animer les réunions et émerveiller les membres. Sur ordinateur, grand écran ou téléphone.</p>
-      <div class="actions"><a class="bouton cta" href="carte.html">Ouvrir la carte du ciel ${fleche}</a><a class="bouton verre" href="quiz.html">Lancer l’Astro-Quiz</a></div>
+      <div class="actions"><a class="bouton cta" href="carte.html">Ouvrir la carte du ciel ${fleche}</a><a class="bouton verre" href="formation.html">Se former</a><a class="bouton verre" href="quiz.html">Lancer l’Astro-Quiz</a></div>
     </div>
     ${panneauSoir()}
   </section>
   <div class="rubrique"><h2>Les applis du club</h2><span>${TUILES.length} applis, sans installation</span></div>
-  <div class="tuiles">${TUILES.map(([u, t, d, cat], i) => `<a class="tuile${i === 0 || i === TUILES.length - 1 ? ' vedette' : ''}" href="${u}" style="animation-delay:${(0.08 * i + 0.15).toFixed(2)}s">
+  <div class="tuiles">${TUILES.map(([u, t, d, cat], i) => `<a class="tuile${i === 0 ? ' vedette' : ''}" href="${u}" style="animation-delay:${(0.08 * i + 0.15).toFixed(2)}s">
     ${ILLUSTRATIONS[u]?.() ?? ''}<div class="texte"><span class="etiquette">${cat}</span><b>${t}</b><span class="desc">${d}</span><span class="fleche">${fleche}</span></div></a>`).join('')}</div>
   <footer class="pied"><span>${esc(lieu.nom ?? 'Club Astro Littoral')} · ${lieu.lat.toFixed(2).replace('.', ',')}° N, ${lieu.lon.toFixed(2).replace('.', ',')}° E</span><span>Calculs astronomiques : astronomy-engine · étoiles : catalogue HYG</span></footer>`;
 
