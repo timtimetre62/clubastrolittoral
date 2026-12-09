@@ -79,7 +79,12 @@ menu Affichage de la carte.
   avec `VITE_PEER_HOST`, `VITE_PEER_PORT`, `VITE_PEER_PATH` et
   `VITE_PEER_SECURE` (serveur [peerjs-server](https://github.com/peers/peerjs-server)).
 
-## Outils du club (`outils.html`)
+## Menu du club (`index.html`) et outils
+
+La page d'accueil est un menu en tuiles vers chaque appli. La carte du ciel et
+le planificateur de soirée sont sur `carte.html` ; l'ancienne adresse
+`outils.html` renvoie vers le menu.
+
 
 - **Rendez-vous du ciel** (`compte.html`) : compte à rebours du prochain grand
   événement (éclipses visibles d'ici, étoiles filantes avec la gêne de la Lune,
