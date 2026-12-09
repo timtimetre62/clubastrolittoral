@@ -10,10 +10,14 @@ import {
   type Dso, type FiltreDso, type Mode,
 } from './dso';
 import { MATERIEL_DEFAUT, CORRECTEURS, calculerChamp, fmtAngle, nouvelId, type Materiel, type Champ } from './materiel';
+import {
+  LIEU_CLUB, chronologie, fenetres, bornesNuit, chargerMeteo, noteHeure, verdictNuit, indexerSelection, objetsDuSoir,
+  conseilVisuel, conseilPhoto, NOMS_NIVEAUX, type HeureMeteo, type Niveau, type Fenetre,
+} from './soiree';
 
 // ---------------------------------------------------------------- État et préférences
 
-const LIEU_DEFAUT: Lieu = { lat: 48.8566, lon: 2.3522, alt: 35, nom: 'Paris (par défaut)' };
+const LIEU_DEFAUT: Lieu = LIEU_CLUB;
 
 function lire<T>(cle: string, defaut: T): T {
   try {
@@ -388,6 +392,11 @@ $('#lieu-form').addEventListener('submit', (e) => {
   definirLieu({ lat, lon, alt, nom: $<HTMLInputElement>('#lieu-nom-input').value.trim() || undefined });
   $('#lieu-msg').textContent = 'Lieu enregistré.';
 });
+$('#lieu-club').addEventListener('click', () => {
+  definirLieu(LIEU_CLUB);
+  remplirLieu();
+  $('#lieu-msg').textContent = 'Lieu du club enregistré.';
+});
 $('#lieu-gps').addEventListener('click', () => {
   if (!navigator.geolocation) { $('#lieu-msg').textContent = 'La géolocalisation n’est pas disponible.'; return; }
   $('#lieu-msg').textContent = 'Recherche de la position…';
@@ -405,36 +414,151 @@ $('#lieu-gps').addEventListener('click', () => {
   );
 });
 
-// Ce soir
+// Ce soir : planificateur de la soirée d'observation
+let meteo: { heures: HeureMeteo[]; recu: Date; hors: boolean } | null = null;
+let meteoCle = '', meteoEssai = 0, meteoErreur = '';
+let niveauSoir: Niveau = lire<{ n: Niveau }>('niveauSoir', { n: 'debutant' }).n;
+let indexSelection: Map<string, number> | null = null;
+
+async function majMeteo() {
+  const cle = `${etat.lieu.lat.toFixed(2)},${etat.lieu.lon.toFixed(2)}`;
+  const frais = meteo && Date.now() - meteo.recu.getTime() < 3600e3;
+  if (cle === meteoCle && (frais || Date.now() - meteoEssai < 5 * 60e3)) return;
+  meteoCle = cle;
+  meteoEssai = Date.now();
+  try {
+    meteo = await chargerMeteo(etat.lieu);
+    meteoErreur = meteo.hors ? `Hors connexion : prévisions du ${fmtDate(meteo.recu)} à ${fmtHeure(meteo.recu)}.` : '';
+  } catch {
+    meteo = null;
+    meteoErreur = 'Météo indisponible pour le moment (pas de connexion ?).';
+  }
+  if (!$('#panneau-soir').hidden) afficherSoir();
+}
+
+const fmtDuree = (min: number) => `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')}`;
+const fmtFenetre = (f: Fenetre) => `${fmtHeure(f.debut)} → ${fmtHeure(new Date(f.fin.getTime() + 10 * 60e3))}`;
+const LEGENDE: [string, string][] = [['jour', 'Jour'], ['civil', 'Crépuscule'], ['astro', 'Fin de crépuscule'], ['lune', 'Nuit, Lune levée'], ['noire', 'Nuit noire']];
+
 function afficherSoir() {
   const n = nuit(etat.date, etat.lieu);
-  const debut = n.coucherSoleil ?? etat.date;
+  const [debut, fin] = bornesNuit(n, etat.date);
+  const tr = chronologie(debut, fin, etat.lieu);
+  const t0 = debut.getTime(), duree = fin.getTime() - t0;
+  const pct = (t: Date) => ((t.getTime() - t0) / duree) * 100;
+
+  // Fenêtres utiles
+  const noires = fenetres(tr, ['noire']);
+  const totalNoir = noires.reduce((s, f) => s + f.minutes, 0);
+  const nuitUtile = tr.filter((x) => x.soleil < -12);
+  const debutUtile = nuitUtile[0]?.t ?? debut, finUtile = nuitUtile[nuitUtile.length - 1]?.t ?? fin;
+
+  // Météo
+  majMeteo();
+  const heures = (meteo?.heures ?? []).filter((h) => h.t.getTime() >= t0 - 3600e3 && h.t <= fin);
+  const verdict = meteo ? verdictNuit(meteo.heures, debutUtile, finUtile) : null;
+  const largeurH = (3600e3 / duree) * 100;
+  const nuages = heures.map((h) => {
+    const g = Math.max(0, pct(h.t) - largeurH / 2), d = Math.min(100, pct(h.t) + largeurH / 2);
+    if (d <= 0 || g >= 100) return '';
+    return `<i style="left:${g}%;width:${d - g}%;height:${Math.max(4, h.nuages)}%" class="${noteHeure(h) >= 70 ? 'clair' : ''}"
+      title="${fmtHeure(h.t)} · nuages ${h.nuages} % (bas ${h.bas}, moyens ${h.moyens}, hauts ${h.hauts}) · ${h.temp.toFixed(0)} °C · rafales ${h.rafales.toFixed(0)} km/h"></i>`;
+  }).join('');
+  const reperes: string[] = [];
+  for (let h = new Date(Math.ceil(t0 / 3600e3) * 3600e3); h < fin; h = new Date(h.getTime() + 3600e3)) {
+    const heure = h.getHours();
+    if (heure % 2 === 0) reperes.push(`<span style="left:${pct(h)}%">${heure} h</span>`);
+  }
+  const maintenant = new Date();
+  const curseur = maintenant > debut && maintenant < fin ? `<b class="maintenant" style="left:${pct(maintenant)}%"></b>` : '';
+
+  let blocMeteo: string;
+  if (verdict) {
+    blocMeteo = `<div class="verdict ${verdict.classe}"><strong>${verdict.titre}</strong><span>${verdict.note}/100</span></div>`
+      + `<p class="note">${verdict.buee ? 'Risque de buée : prévoyez les résistances chauffantes. ' : ''}${verdict.vent > 30 ? `Rafales jusqu’à ${verdict.vent.toFixed(0)} km/h, attention aux longues poses. ` : ''}`
+      + `Prévisions Open-Meteo${meteo && !meteo.hors ? `, reçues à ${fmtHeure(meteo.recu)}` : ''}. ${esc(meteoErreur)}</p>`;
+  } else if (meteo) {
+    blocMeteo = '<p class="note">Pas de prévision pour cette nuit : la météo n’est disponible que 7 jours à l’avance.</p>';
+  } else {
+    blocMeteo = `<p class="note">${meteoErreur ? esc(meteoErreur) : 'Chargement de la météo…'}</p>`;
+  }
+
+  // Objets du soir
+  if (!indexSelection && objets.length) indexSelection = indexerSelection(objets);
+  const recos = indexSelection ? objetsDuSoir(objets, indexSelection, tr, etat.lieu, niveauSoir).slice(0, 12) : [];
+  const lignes = recos.map((r, k) => {
+    let conseil: string;
+    if (niveauSoir === 'astrophoto') {
+      const c = conseilPhoto(r.taille);
+      conseil = c ? `${c.ins.nom} + ${c.cam.nom} : champ ${fmtAngle(c.champ[0] / 60)} × ${fmtAngle(c.champ[1] / 60)}, `
+        + (c.mosaique ? 'objet plus grand que le champ, prévoir une mosaïque' : `l’objet remplit ${Math.round(c.remplissage * 100)} % de la largeur`)
+        + `, ${c.echantillonnage.toFixed(2).replace('.', ',')}″/pixel` : '';
+    } else {
+      const c = conseilVisuel(r.taille);
+      conseil = `${c.ins.nom}, oculaire de 32 mm (×${c.G})${c.note ? `, ${c.note}` : ''}`;
+    }
+    return `<li data-k="${k}"><span><b>${esc(titreDso(r.dso))}</b>
+      <small>${NOMS_FAMILLES[r.dso.famille]}${r.dso.mag < 99 ? ` · mag ${r.dso.mag.toFixed(1)}` : ''}${r.taille ? ` · ${fmtAngle(r.taille / 60)}` : ''}</small>
+      <em>${esc(r.choix.note)}</em>
+      <small class="conseil">${esc(conseil)}</small></span>
+      <small class="alt">${fmtHeure(r.tMax)}<br>${r.hMax.toFixed(0)}° ${pointCardinal(r.azMax)}</small></li>`;
+  }).join('');
+
   const planetes = corps.filter((c) => !['Soleil', 'Lune'].includes(c.corps.nom)).map((c) => {
     const ev = evenements(c.corps.id, etat.lieu, new Date(debut.getTime() - 6 * 3600e3));
     return `<tr><th>${c.corps.nom}</th><td>${fmtHeure(ev.lever)}</td><td>${fmtHeure(ev.culmination)}${ev.hauteurCulmination != null ? ` <small>${ev.hauteurCulmination.toFixed(0)}°</small>` : ''}</td><td>${fmtHeure(ev.coucher)}</td><td>${c.mag.toFixed(1)}</td></tr>`;
   }).join('');
+
   $('#soir-contenu').innerHTML = `
-    <p class="soir-lieu">${etat.lieu.nom ?? ''} · nuit du ${fmtDate(debut)}</p>
-    <h3>Le Soleil</h3>
+    <p class="soir-lieu">${esc(etat.lieu.nom ?? '')} · nuit du ${fmtDate(debut)}</p>
+    ${blocMeteo}
+    <div class="frise" aria-label="Chronologie de la nuit">
+      <div class="frise-ciel">${tr.map((x) => `<i class="c-${x.etat}"></i>`).join('')}</div>
+      <div class="frise-nuages">${nuages}</div>
+      ${curseur}
+      <div class="frise-heures">${reperes.join('')}</div>
+    </div>
+    <p class="legende">${LEGENDE.map(([c, t]) => `<span><i class="c-${c}"></i>${t}</span>`).join('')}<span><i class="c-nuage"></i>Nuages (prévision)</span></p>
+    <table class="table">
+      <tr><th>Nuit noire sans Lune</th><td>${noires.length ? noires.map(fmtFenetre).join(', ') + ` <small>(${fmtDuree(totalNoir)})</small>` : 'aucune cette nuit'}</td></tr>
+      <tr><th>Lune</th><td>${n.lune.nomPhase}, ${(n.lune.phase * 100).toFixed(0)} % · lever ${fmtHeure(n.lune.lever)}, coucher ${fmtHeure(n.lune.coucher)}</td></tr>
+    </table>
+
+    <h3>À voir cette nuit</h3>
+    <div class="segments" role="radiogroup">
+      ${(Object.keys(NOMS_NIVEAUX) as Niveau[]).map((k) => `<button data-niveau="${k}" class="${k === niveauSoir ? 'actif' : ''}">${NOMS_NIVEAUX[k]}</button>`).join('')}
+    </div>
+    <p class="note">Classés par temps passé au-dessus de 30° pendant la nuit, avec le matériel du club conseillé. Touchez un objet pour le voir sur la carte à son meilleur moment.</p>
+    <ul class="liste-objets soir-objets">${lignes || '<li>Aucun objet de cette sélection n’est assez haut cette nuit.</li>'}</ul>
+
+    <details><summary>Horaires du Soleil</summary>
     <table class="table">
       <tr><th>Coucher</th><td>${fmtHeure(n.coucherSoleil)}</td><th>Lever</th><td>${fmtHeure(n.leverSoleil)}</td></tr>
       <tr><th>Fin crépuscule civil</th><td>${fmtHeure(n.finCivil)}</td><th>Début aube civile</th><td>${fmtHeure(n.debutCivil)}</td></tr>
       <tr><th>Fin crépuscule nautique</th><td>${fmtHeure(n.finNautique)}</td><th>Début aube nautique</th><td>${fmtHeure(n.debutNautique)}</td></tr>
       <tr><th>Nuit noire</th><td>${fmtHeure(n.finAstro)}</td><th>Fin nuit noire</th><td>${fmtHeure(n.debutAstro)}</td></tr>
-    </table>
-    ${n.finAstro ? '' : '<p class="note">Pas de nuit astronomique complète à cette date et ce lieu.</p>'}
-    <h3>La Lune</h3>
-    <table class="table">
-      <tr><th>Phase</th><td colspan="3">${n.lune.nomPhase} · ${(n.lune.phase * 100).toFixed(0)} % · ${n.lune.age.toFixed(1)} jours</td></tr>
-      <tr><th>Lever</th><td>${fmtHeure(n.lune.lever)}</td><th>Coucher</th><td>${fmtHeure(n.lune.coucher)}</td></tr>
-    </table>
+    </table></details>
     <h3>Les planètes</h3>
     <table class="table planetes">
       <tr><th></th><th>Lever</th><th>Culmination</th><th>Coucher</th><th>Mag.</th></tr>
       ${planetes}
-    </table>`;
-}
+    </table>
+    <p class="note">Prévisions détaillées : <a href="https://clearoutside.com/forecast/${etat.lieu.lat.toFixed(2)}/${etat.lieu.lon.toFixed(2)}" target="_blank" rel="noopener">Clear Outside</a>.</p>`;
 
+  document.querySelectorAll<HTMLElement>('[data-niveau]').forEach((b) => b.addEventListener('click', () => {
+    niveauSoir = b.dataset.niveau as Niveau;
+    ecrire('niveauSoir', { n: niveauSoir });
+    afficherSoir();
+  }));
+  document.querySelectorAll<HTMLElement>('.soir-objets li[data-k]').forEach((li) => li.addEventListener('click', () => {
+    const r = recos[+li.dataset.k!];
+    changerDate(r.tMax);
+    etat.selection = { type: 'dso', index: r.index, v: r.dso.v };
+    centrerSur(r.dso.v, Math.min(60, Math.max(r.taille / 60 * 4, 2)));
+    afficherInfo();
+    if (window.innerWidth < 700) $('#panneau-soir').hidden = true;
+  }));
+}
 
 // ---------------------------------------------------------------- Matériel
 
