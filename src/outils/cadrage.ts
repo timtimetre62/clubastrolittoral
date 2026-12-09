@@ -17,7 +17,12 @@ style.textContent = `
   .cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
   .case { background: var(--fond2); border: 1px solid var(--bord); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
   .case canvas { width: 100%; display: block; background: #01020a; }
-  .case div { padding: 10px 12px 12px; display: grid; gap: 2px; }
+  .vue { position: relative; overflow: hidden; }
+  .vue img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s; }
+  .vue img.ok { opacity: 1; }
+  .vue .anneau-lune { position: absolute; left: 50%; top: 50%; aspect-ratio: 1; translate: -50% -50%; border: 1.5px dashed #ffffffcc; border-radius: 50%; pointer-events: none; }
+  .vue .chargement { position: absolute; right: 8px; bottom: 6px; font-size: 11px; color: #ffffffaa; }
+  .case > div:last-child { padding: 10px 12px 12px; display: grid; gap: 2px; }
   .case b { font-size: 16px; }
   .case small { color: var(--doux); font-size: 13px; }
   .verdict { font-size: 13px; font-weight: 700; justify-self: start; padding: 2px 10px; border-radius: 99px; margin-top: 4px; }
@@ -29,7 +34,7 @@ style.textContent = `
   @media (max-width: 760px) { .cmd-cadrage { grid-template-columns: minmax(0, 1fr); } }`;
 document.head.append(style);
 
-const r = lire('cadrage', { objet: 'M 42', camera: 'tous', reducteur: false, lune: false });
+const r = lire<{ objet: string; camera: string; reducteur: boolean; lune: boolean; photos?: boolean }>('cadrage', { objet: 'M 42', camera: 'tous', reducteur: false, lune: false, photos: true });
 app.innerHTML = `
   <h1>Simulateur de cadrage</h1>
   <p class="intro">Choisissez un objet : voici comment il apparaîtrait avec chaque télescope et chaque caméra du club, à la bonne échelle.
@@ -38,13 +43,14 @@ app.innerHTML = `
     <label>Objet <input type="search" id="objet" list="liste-objets" value="${esc(r.objet)}" placeholder="M 42, NGC 7000, Pléiades…" /></label>
     <label>Caméra <select id="camera"><option value="tous">Toutes les caméras du ciel profond</option>${CAMERAS_CLUB.map((c) => `<option value="${c.id}">${esc(c.nom)}</option>`).join('')}</select></label>
     <div><label class="case-lune"><input type="checkbox" id="reducteur" ${r.reducteur ? 'checked' : ''}/> Réducteur 0,8×</label>
-      <label class="case-lune"><input type="checkbox" id="lune" ${r.lune ? 'checked' : ''}/> Montrer la pleine Lune à la même échelle</label></div>
+      <label class="case-lune"><input type="checkbox" id="lune" ${r.lune ? 'checked' : ''}/> Montrer la pleine Lune à la même échelle</label>
+      <label class="case-lune"><input type="checkbox" id="photos" ${r.photos !== false ? 'checked' : ''}/> Vraies photos du ciel (relevé DSS)</label></div>
   </div>
   <datalist id="liste-objets"></datalist>
   <p class="info-objet" id="info">Chargement du catalogue…</p>
   <div class="cases" id="cases"></div>
-  <p class="note">Objets dessinés d’après leur taille, leur forme et leur orientation dans le catalogue ; l’aspect réel en photo dépend du temps de pose.
-    Fond d’étoiles faibles illustratif.</p>`;
+  <p class="note">Photos : relevé du ciel DSS2 en couleur (Digitized Sky Survey, plaques du Mont Palomar et de l’UK Schmidt), découpées à la taille exacte de chaque champ par le service hips2fits du CDS de Strasbourg, nord en haut, est à gauche.
+    Catalogue d’objets : OpenNGC (NGC, IC, Messier, Caldwell, Barnard…), près de 16 000 objets. Sans connexion, l’objet est dessiné d’après sa taille et son orientation dans le catalogue.</p>`;
 $<HTMLSelectElement>('#camera').value = r.camera;
 
 let objets: Dso[] = [];
@@ -68,7 +74,7 @@ function dessiner(cv: HTMLCanvasElement, o: Dso, taille: number, lw: number, lh:
   }
   const cx = W / 2, cy = H / 2;
   const a = (taille / 2) * px, b = o.min > 0 && o.maj > 0 ? a * (o.min / o.maj) : a;
-  g.save(); g.translate(cx, cy); g.rotate(-(o.pa || 0) * DEG);
+  g.save(); g.translate(cx, cy); g.rotate((-90 - (o.pa || 0)) * DEG); // angle de position compté du nord vers l'est, est à gauche
   const blob = (x: number, y: number, rx: number, ry: number, coul: string, alpha: number) => {
     g.save(); g.translate(x, y); g.scale(1, ry / rx);
     const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
@@ -111,7 +117,8 @@ function afficher() {
   const saisie = $<HTMLInputElement>('#objet').value.trim();
   const i = parNom.get(saisie.toLowerCase());
   const camera = $<HTMLSelectElement>('#camera').value, red = $<HTMLInputElement>('#reducteur').checked, lune = $<HTMLInputElement>('#lune').checked;
-  ecrire('cadrage', { objet: saisie, camera, reducteur: red, lune });
+  const photos = $<HTMLInputElement>('#photos').checked;
+  ecrire('cadrage', { objet: saisie, camera, reducteur: red, lune, photos });
   if (i === undefined) { $('#info').textContent = 'Objet introuvable : essayez M 42, NGC 7000, IC 434…'; $('#cases').innerHTML = ''; return; }
   const o = objets[i];
   const choix = SELECTION.find((c) => o.ids.some(([, d]) => d === c.id));
@@ -126,13 +133,25 @@ function afficher() {
   const meilleur = combos.reduce((m, c) => (Math.abs(Math.log(c.remplissage / 0.65)) + (c.remplissage > 0.95 ? 3 : 0) < Math.abs(Math.log(m.remplissage / 0.65)) + (m.remplissage > 0.95 ? 3 : 0) ? c : m));
   $('#cases').innerHTML = combos.map((c, k) => {
     const v = verdictCadrage(c.remplissage);
-    return `<article class="case ${c === meilleur ? 'meilleur' : ''}"><canvas data-k="${k}"></canvas><div>
+    return `<article class="case ${c === meilleur ? 'meilleur' : ''}"><div class="vue"><canvas data-k="${k}"></canvas>${photos ? `<img data-k="${k}" alt="Photo du champ ${esc(c.ins.nom)} avec ${esc(c.cam.nom)}"><span class="chargement">photo…</span>` : ''}${lune ? `<span class="anneau-lune" style="width:${(3100 / c.lw).toFixed(1)}%"></span>` : ''}</div><div>
       <b>${esc(c.ins.nom)}${red ? ' + réd. 0,8×' : ''}</b><small>${esc(c.cam.nom)} · F = ${Math.round(c.F)} mm</small>
       <small>Champ ${fmtMin(c.lw)} × ${fmtMin(c.lh)} · ${c.ech.val.toFixed(2).replace('.', ',')}″/pixel, ${c.ech.avis}</small>
       <span class="verdict ${v.classe}">${c === meilleur ? '★ ' : ''}${v.mot}</span></div></article>`;
   }).join('');
-  document.querySelectorAll<HTMLCanvasElement>('#cases canvas').forEach((cv) => { const c = combos[+cv.dataset.k!]; dessiner(cv, o, taille, c.lw, c.lh, lune); });
+  document.querySelectorAll<HTMLCanvasElement>('#cases canvas').forEach((cv) => { const c = combos[+cv.dataset.k!]; dessiner(cv, o, taille, c.lw, c.lh, false); });
+  document.querySelectorAll<HTMLImageElement>('#cases img').forEach((im) => {
+    const c = combos[+im.dataset.k!];
+    const w = Math.min(900, Math.round((im.parentElement!.clientWidth || 300) * Math.min(2, devicePixelRatio || 1)));
+    const h = Math.round(w * (c.lh / c.lw));
+    const fin = () => im.parentElement?.querySelector('.chargement')?.remove();
+    im.onload = () => { im.classList.add('ok'); fin(); };
+    im.onerror = () => { fin(); im.remove(); }; // hors connexion : on garde le dessin
+    im.src = urlPhoto(o.ra, o.dec, c.lw / 60, w, h);
+  });
 }
+/** Découpe du relevé DSS2 couleur à la taille exacte du champ (service hips2fits du CDS). */
+const urlPhoto = (ra: number, dec: number, fovDeg: number, w: number, h: number) =>
+  `https://alasky.cds.unistra.fr/hips-image-services/hips2fits?hips=${encodeURIComponent('CDS/P/DSS2/color')}&width=${w}&height=${h}&fov=${fovDeg.toFixed(4)}&projection=TAN&coordsys=icrs&ra=${ra.toFixed(5)}&dec=${dec.toFixed(5)}&format=jpg`;
 const fmtMin = (m: number) => (m >= 60 ? `${(m / 60).toFixed(1).replace('.', ',')}°` : `${Math.round(m)}′`);
 
 (async () => {
@@ -147,6 +166,6 @@ const fmtMin = (m: number) => (m >= 60 ? `${(m / 60).toFixed(1).replace('.', ','
 })().catch(() => { $('#info').textContent = 'Impossible de charger le catalogue.'; });
 
 $('#objet').addEventListener('change', afficher);
-['#camera', '#reducteur', '#lune'].forEach((s) => $(s).addEventListener('change', afficher));
+['#camera', '#reducteur', '#lune', '#photos'].forEach((s) => $(s).addEventListener('change', afficher));
 let attente = 0;
 window.addEventListener('resize', () => { clearTimeout(attente); attente = window.setTimeout(afficher, 200); });
