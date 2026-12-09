@@ -64,6 +64,12 @@ menu Affichage de la carte.
   réponse.
 - Les joueurs rejoignent avec un QR code ou un code de 4 lettres. Points selon
   la rapidité, bonus de série, classement après chaque question et podium.
+- Nombre de bonnes réponses de chacun dans le classement, sur le podium et
+  sur le téléphone.
+- « Profils des membres » sur l'ordinateur de l'animateur : parties jouées,
+  bonnes réponses, taux de réussite, meilleur score et victoires de chaque
+  membre (reconnu par son pseudo), mis à jour à chaque partie, à copier vers
+  un autre ordinateur si besoin.
 - Entraînement seul sur téléphone.
 - « Questions du club » : ajouter ses propres questions, puis les copier vers
   l'ordinateur qui anime.

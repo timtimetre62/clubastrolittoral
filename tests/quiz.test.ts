@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { QUESTIONS } from '../src/quiz/questions';
-import { tirer, points, corriger, classement, rang, repartition, codePartie, nettoyerNom, questionValide, type Joueur } from '../src/quiz/jeu';
+import { tirer, points, corriger, classement, rang, repartition, codePartie, nettoyerNom, questionValide, majProfils, profilsTries, cleProfil, type Joueur } from '../src/quiz/jeu';
 
 describe('banque de questions', () => {
   it('a des questions valides et uniques dans chaque niveau', () => {
@@ -33,7 +33,7 @@ describe('points et classement', () => {
   });
   it('corrige, cumule et classe les joueurs', () => {
     const q = QUESTIONS[0];
-    const j = (id: string): Joueur => ({ id, nom: id, score: 0, serie: 0, connecte: true });
+    const j = (id: string): Joueur => ({ id, nom: id, score: 0, serie: 0, justes: 0, connecte: true });
     const joueurs = new Map([['a', j('a')], ['b', j('b')], ['c', j('c')]]);
     const fausse = (q.bonne + 1) % q.choix.length;
     const b = corriger(joueurs, q, [{ joueur: 'a', choix: q.bonne, ms: 1000 }, { joueur: 'b', choix: q.bonne, ms: 9000 }, { joueur: 'c', choix: fausse, ms: 500 }], 20000);
@@ -41,9 +41,12 @@ describe('points et classement', () => {
     expect(classement(joueurs.values()).map((x) => x.id)).toEqual(['a', 'b', 'c']);
     expect(rang(joueurs.values(), 'b')).toBe(2);
     expect(repartition(q, [{ joueur: 'a', choix: q.bonne, ms: 0 }, { joueur: 'c', choix: fausse, ms: 0 }]).reduce((s, x) => s + x, 0)).toBe(2);
+    expect(joueurs.get('a')!.justes).toBe(1);
+    expect(joueurs.get('c')!.justes).toBe(0);
     // sans réponse : série remise à zéro
     corriger(joueurs, q, [], 20000);
     expect(joueurs.get('a')!.serie).toBe(0);
+    expect(joueurs.get('a')!.justes).toBe(1);
   });
 });
 
@@ -51,5 +54,22 @@ describe('divers', () => {
   it('code de partie et pseudo', () => {
     expect(codePartie()).toMatch(/^[A-HJ-NP-Z]{4}$/);
     expect(nettoyerNom('  <b>Galilée</b> du 62 et bien plus  ')).toBe('bGalilée/b du 62');
+  });
+});
+
+describe('profils des membres', () => {
+  const j = (nom: string, score: number, justes: number): Joueur => ({ id: nom, nom, score, serie: 0, justes, connecte: true });
+  it('cumule les parties, reconnaît le pseudo et compte les victoires', () => {
+    let p = majProfils({}, [j('Galilée', 3000, 4), j('Hypatie', 2000, 3)], 5, new Date('2026-12-10T20:00:00Z'));
+    p = majProfils(p, [j('galilée ', 1000, 2), j('Hypatie', 4000, 5)], 5, new Date('2026-12-17T20:00:00Z'));
+    const g = p[cleProfil('Galilée')];
+    expect(g).toMatchObject({ parties: 2, questions: 10, justes: 6, points: 4000, meilleur: 3000, victoires: 1 });
+    expect(p[cleProfil('Hypatie')]).toMatchObject({ justes: 8, victoires: 1, meilleur: 4000 });
+    const t = profilsTries(p);
+    expect(t[0].nom).toBe('Hypatie');
+    expect(t[1].taux).toBeCloseTo(0.6);
+  });
+  it('pas de victoire quand on joue seul', () => {
+    expect(majProfils({}, [j('Solo', 500, 1)], 5, new Date())[cleProfil('Solo')].victoires).toBe(0);
   });
 });

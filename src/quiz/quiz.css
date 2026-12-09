@@ -158,3 +158,16 @@ h2 { font-size: 28px; margin: 0; }
   .m1 .socle { height: 140px; } .m2 .socle { height: 100px; } .m3 .socle { height: 70px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Profils des membres */
+.large-profils { max-width: 1000px; text-align: left; }
+.scroll { overflow-x: auto; }
+.profils-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.profils-table th { text-align: left; color: var(--doux); font-weight: 500; font-size: 14px; padding: 8px 10px; border-bottom: 1px solid #34407a; white-space: nowrap; }
+.profils-table td { padding: 10px; border-bottom: 1px solid #ffffff14; white-space: nowrap; }
+.profils-table td:first-child { font-weight: 700; white-space: normal; }
+.profils-table .vide { color: var(--doux); white-space: normal; }
+.jauge { display: inline-block; width: 70px; height: 8px; background: #ffffff18; border-radius: 99px; overflow: hidden; vertical-align: middle; }
+.jauge i { display: block; height: 100%; background: var(--vert); }
+button.petit { min-height: 36px; padding: 4px 10px; }
+.top small.justes { color: var(--doux); }

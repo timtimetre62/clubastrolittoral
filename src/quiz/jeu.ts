@@ -1,7 +1,7 @@
 // Règles du quiz : tirage des questions, points, classement. Sans DOM ni réseau.
 import type { Question, NiveauQuiz } from './questions';
 
-export interface Joueur { id: string; nom: string; score: number; serie: number; connecte: boolean }
+export interface Joueur { id: string; nom: string; score: number; serie: number; justes: number; connecte: boolean }
 
 export interface Reponse { joueur: string; choix: number; ms: number }
 
@@ -42,6 +42,7 @@ export function corriger(joueurs: Map<string, Joueur>, q: Question, reponses: Re
     const r = parJoueur.get(j.id);
     const juste = !!r && r.choix === q.bonne;
     j.serie = juste ? j.serie + 1 : 0;
+    if (juste) j.justes++;
     const gagnes = juste ? points(r!.ms, dureeMs, j.serie) : 0;
     j.score += gagnes;
     bilans.push({ joueur: j.id, juste, gagnes, choix: r ? r.choix : null });
@@ -83,4 +84,38 @@ export function questionValide(q: Partial<Question>): q is Question {
   return !!q && typeof q.q === 'string' && q.q.trim().length > 3 && Array.isArray(q.choix)
     && q.choix.length >= 2 && q.choix.length <= 4 && q.choix.every((c) => typeof c === 'string' && c.trim().length > 0)
     && Number.isInteger(q.bonne) && q.bonne! >= 0 && q.bonne! < q.choix.length && [1, 2, 3].includes(q.niveau as number);
+}
+
+// ---------------------------------------------------------------- Profils des membres (gardés par l'animateur)
+
+export interface Profil {
+  nom: string; parties: number; questions: number; justes: number; points: number;
+  meilleur: number; victoires: number; derniere: string; // date ISO de la dernière partie
+}
+
+/** Un membre est reconnu par son pseudo, sans tenir compte des majuscules ni des espaces. */
+export const cleProfil = (nom: string) => nom.trim().toLocaleLowerCase('fr').replace(/\s+/g, ' ');
+
+/** Ajoute une partie terminée aux profils (renvoie une nouvelle table). */
+export function majProfils(profils: Record<string, Profil>, joueurs: Iterable<Joueur>, nbQuestions: number, date: Date): Record<string, Profil> {
+  const res = { ...profils };
+  const c = classement(joueurs);
+  const gagnant = c.length > 1 && c[0].score > 0 ? c[0].score : Infinity;
+  for (const j of c) {
+    const k = cleProfil(j.nom);
+    const p = res[k] ?? { nom: j.nom, parties: 0, questions: 0, justes: 0, points: 0, meilleur: 0, victoires: 0, derniere: '' };
+    res[k] = {
+      ...p, nom: j.nom, parties: p.parties + 1, questions: p.questions + nbQuestions, justes: p.justes + j.justes,
+      points: p.points + j.score, meilleur: Math.max(p.meilleur, j.score), victoires: p.victoires + (j.score === gagnant ? 1 : 0),
+      derniere: date.toISOString(),
+    };
+  }
+  return res;
+}
+
+/** Profils triés par nombre de bonnes réponses, puis par taux de réussite. */
+export function profilsTries(profils: Record<string, Profil>): (Profil & { cle: string; taux: number })[] {
+  return Object.entries(profils)
+    .map(([cle, p]) => ({ ...p, cle, taux: p.questions ? p.justes / p.questions : 0 }))
+    .sort((a, b) => b.justes - a.justes || b.taux - a.taux || a.nom.localeCompare(b.nom, 'fr'));
 }

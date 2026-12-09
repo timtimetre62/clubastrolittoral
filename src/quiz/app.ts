@@ -4,8 +4,8 @@ import qrcode from 'qrcode-generator';
 import type { DataConnection } from 'peerjs';
 import { QUESTIONS, NOMS_NIVEAUX_QUIZ, type Question, type NiveauQuiz } from './questions';
 import {
-  tirer, corriger, classement, rang, repartition, codePartie, nettoyerNom, questionValide,
-  type Joueur, type Reponse, type Bilan,
+  tirer, corriger, classement, rang, repartition, codePartie, nettoyerNom, questionValide, majProfils, profilsTries,
+  type Joueur, type Reponse, type Bilan, type Profil,
 } from './jeu';
 import { ouvrirPartie, rejoindre, type MsgHote, type MsgJoueur, type Liaison } from './reseau';
 
@@ -38,6 +38,7 @@ const NOMS_FORMES = ['Étoile', 'Lune', 'Planète', 'Comète'];
 // ---------------------------------------------------------------- Questions du club (perso)
 
 const CLE_PERSO = 'quizPerso';
+const CLE_PROFILS = 'quizProfils';
 const perso = (): Question[] => lire<Question[]>(CLE_PERSO, []).filter(questionValide);
 const toutes = (avecPerso: boolean) => (avecPerso ? [...QUESTIONS, ...perso()] : QUESTIONS);
 
@@ -66,6 +67,7 @@ function accueil() {
         <button id="b-animer">Animer une partie<small>sur l’écran projeté</small></button>
         <button id="b-solo">S’entraîner seul<small>10 questions</small></button>
         <button id="b-perso">Questions du club<small>${perso().length} ajoutée${perso().length > 1 ? 's' : ''}</small></button>
+        <button id="b-profils">Profils des membres<small>${Object.keys(lire(CLE_PROFILS, {})).length} membre${Object.keys(lire(CLE_PROFILS, {})).length > 1 ? 's' : ''}</small></button>
       </div>
     </main>`;
   $('#f-rejoindre').addEventListener('submit', (e) => {
@@ -76,6 +78,7 @@ function accueil() {
   $('#b-animer').addEventListener('click', reglagesHote);
   $('#b-solo').addEventListener('click', reglagesSolo);
   $('#b-perso').addEventListener('click', editeur);
+  $('#b-profils').addEventListener('click', () => ecranProfils(false));
 }
 
 // Choix des niveaux, commun à l'animateur et au solo
@@ -91,7 +94,7 @@ const niveauxCoches = () => [...app.querySelectorAll<HTMLInputElement>('input[na
 interface Hote {
   code: string; joueurs: Map<string, Joueur>; conns: Map<string, DataConnection>;
   questions: Question[]; n: number; duree: number; debut: number; reponses: Reponse[]; bilans: Bilan[];
-  phase: 'salon' | 'question' | 'correction' | 'classement' | 'podium'; minuteur?: number;
+  phase: 'salon' | 'question' | 'correction' | 'classement' | 'podium'; minuteur?: number; profilsEnregistres?: boolean;
 }
 let hote: Hote | null = null;
 
@@ -153,7 +156,7 @@ function accueillir(c: DataConnection) {
         c.send({ t: 'refus', raison: `Le pseudo « ${nom} » est déjà pris.` } satisfies MsgHote); return;
       }
       hote.conns.set(id, c);
-      const j = existant ?? { id, nom, score: 0, serie: 0, connecte: true };
+      const j = existant ?? { id, nom, score: 0, serie: 0, justes: 0, connecte: true };
       j.connecte = true;
       hote.joueurs.set(id, j);
       c.send({ t: 'bienvenue', nom: j.nom } satisfies MsgHote);
@@ -261,7 +264,7 @@ function finQuestion() {
   const nb = h.joueurs.size;
   for (const b of h.bilans) {
     const j = h.joueurs.get(b.joueur)!;
-    envoyer(b.joueur, { t: 'resultat', juste: b.juste, repondu: b.choix !== null, gagnes: b.gagnes, score: j.score, rang: rang(h.joueurs.values(), j.id), nb, bonne: q.choix[q.bonne] });
+    envoyer(b.joueur, { t: 'resultat', juste: b.juste, repondu: b.choix !== null, gagnes: b.gagnes, score: j.score, rang: rang(h.joueurs.values(), j.id), nb, bonne: q.choix[q.bonne], justes: j.justes, faites: h.n + 1 });
   }
   const rep = repartition(q, h.reponses);
   const max = Math.max(1, ...rep);
@@ -290,7 +293,7 @@ function tableau() {
   app.innerHTML = `
     <h1>Classement</h1>
     <ol class="top">${classement(h.joueurs.values()).slice(0, 8).map((j) => `
-      <li><span>${esc(j.nom)}</span>${gagnes.get(j.id) ? `<small>+${gagnes.get(j.id)}</small>` : ''}${j.serie >= 3 ? `<small class="serie">${j.serie} d’affilée</small>` : ''}<b>${j.score}</b></li>`).join('')}</ol>
+      <li><span>${esc(j.nom)}</span><small class="justes">${j.justes}/${h.n + 1} bonnes</small>${gagnes.get(j.id) ? `<small>+${gagnes.get(j.id)}</small>` : ''}${j.serie >= 3 ? `<small class="serie">${j.serie} d’affilée</small>` : ''}<b>${j.score}</b></li>`).join('')}</ol>
     <footer class="pied-q"><button class="principal grand" id="b-suite">${derniere ? 'Voir le podium' : 'Question suivante'}</button></footer>`;
   $('#b-suite').addEventListener('click', questionSuivante);
 }
@@ -300,21 +303,26 @@ function podium() {
   const h = hote;
   h.phase = 'podium';
   const c = classement(h.joueurs.values());
-  for (const j of c) envoyer(j.id, { t: 'fin', score: j.score, rang: rang(c, j.id), nb: c.length });
+  for (const j of c) envoyer(j.id, { t: 'fin', score: j.score, rang: rang(c, j.id), nb: c.length, justes: j.justes, total: h.questions.length });
+  if (!h.profilsEnregistres) {
+    ecrire(CLE_PROFILS, majProfils(lire<Record<string, Profil>>(CLE_PROFILS, {}), c, h.questions.length, new Date()));
+    h.profilsEnregistres = true;
+  }
   const marche = (j: Joueur | undefined, place: number) => j
-    ? `<div class="marche m${place}"><span class="nom">${esc(j.nom)}</span><span class="pts">${j.score} pts</span><div class="socle">${place}</div></div>` : '<div></div>';
+    ? `<div class="marche m${place}"><span class="nom">${esc(j.nom)}</span><span class="pts">${j.score} pts · ${j.justes}/${h.questions.length} bonnes</span><div class="socle">${place}</div></div>` : '<div></div>';
   app.className = 'ecran podium';
   app.innerHTML = `
     <h1>Bravo à tous !</h1>
     <div class="marches">${marche(c[1], 2)}${marche(c[0], 1)}${marche(c[2], 3)}</div>
-    ${c.length > 3 ? `<ol class="suite" start="4">${c.slice(3, 10).map((j) => `<li>${esc(j.nom)} <b>${j.score}</b></li>`).join('')}</ol>` : ''}
-    <footer class="pied-q"><button id="b-accueil">Terminer</button><button class="principal" id="b-rejouer">Nouvelle partie</button></footer>`;
+    ${c.length > 3 ? `<ol class="suite" start="4">${c.slice(3, 10).map((j) => `<li>${esc(j.nom)} <b>${j.score}</b> <small>${j.justes}/${h.questions.length}</small></li>`).join('')}</ol>` : ''}
+    <footer class="pied-q"><button id="b-profils">Profils des membres</button><button id="b-accueil">Terminer</button><button class="principal" id="b-rejouer">Nouvelle partie</button></footer>`;
+  $('#b-profils').addEventListener('click', () => ecranProfils(true));
   $('#b-accueil').addEventListener('click', () => { recommencer(); });
   $('#b-rejouer').addEventListener('click', () => {
     const r = lire('quizReglages', { niveaux: [1] as NiveauQuiz[], nombre: 10, duree: 20, perso: true });
     h.questions = tirer(toutes(r.perso), r.niveaux, r.nombre);
-    h.n = -1; h.phase = 'salon';
-    for (const j of h.joueurs.values()) { j.score = 0; j.serie = 0; }
+    h.n = -1; h.phase = 'salon'; h.profilsEnregistres = false;
+    for (const j of h.joueurs.values()) { j.score = 0; j.serie = 0; j.justes = 0; }
     diffuser({ t: 'attente', texte: 'Nouvelle partie ! Regardez l’écran.' });
     salon();
   });
@@ -384,11 +392,12 @@ function jouer(code: string, nom: string) {
         ecran(m.juste ? 'juste' : 'faux', `<main class="centre">
           <p class="verdict-j">${m.juste ? 'Bonne réponse !' : m.repondu ? 'Raté…' : 'Pas de réponse'}</p>
           ${m.juste ? `<p class="gros">+${m.gagnes} points</p>` : `<p>La bonne réponse était : <b>${esc(m.bonne)}</b></p>`}
-          <p class="rang">${m.score} points · ${m.rang}<sup>${m.rang === 1 ? 'er' : 'e'}</sup> sur ${m.nb}</p></main>`);
+          <p class="rang">${m.score} points · ${m.rang}<sup>${m.rang === 1 ? 'er' : 'e'}</sup> sur ${m.nb}</p>
+          <p>${m.justes} bonne${m.justes > 1 ? 's' : ''} réponse${m.justes > 1 ? 's' : ''} sur ${m.faites}</p></main>`);
         break;
       case 'fin':
         ecran(m.rang <= 3 ? 'juste' : 'attente', `<main class="centre"><p class="verdict-j">${m.rang === 1 ? 'Vous avez gagné !' : 'Partie terminée'}</p>
-          <p class="gros">${m.rang}<sup>${m.rang === 1 ? 'er' : 'e'}</sup> sur ${m.nb}</p><p class="rang">${m.score} points</p>
+          <p class="gros">${m.rang}<sup>${m.rang === 1 ? 'er' : 'e'}</sup> sur ${m.nb}</p><p class="rang">${m.score} points · ${m.justes}/${m.total} bonnes réponses</p>
           <button id="b-retour">Retour à l’accueil</button></main>`);
         $('#b-retour').addEventListener('click', () => { liaison?.fermer(); recommencer(); });
         break;
@@ -416,7 +425,7 @@ function reglagesSolo() {
     const niveaux = niveauxCoches();
     if (!niveaux.length) return;
     ecrire('quizSoloNiveaux', niveaux);
-    solo(tirer(toutes(true), niveaux, 10), 0, { id: 'moi', nom: 'Moi', score: 0, serie: 0, connecte: true }, 0);
+    solo(tirer(toutes(true), niveaux, 10), 0, { id: 'moi', nom: 'Moi', score: 0, serie: 0, justes: 0, connecte: true }, 0);
   });
 }
 
@@ -506,6 +515,54 @@ function editeur() {
       const ids = new Set(liste.map((q) => q.id));
       ecrire(CLE_PERSO, [...liste, ...lues.filter((q) => !ids.has(q.id))]);
       editeur();
+    } catch { ta.value = ''; ta.placeholder = 'Texte non reconnu : collez exactement ce qui a été copié.'; }
+  });
+}
+
+// ---------------------------------------------------------------- Profils des membres
+
+function ecranProfils(depuisPodium: boolean) {
+  const profils = lire<Record<string, Profil>>(CLE_PROFILS, {});
+  const liste = profilsTries(profils);
+  const fmtJour = (iso: string) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+  app.className = 'reglages profils';
+  app.innerHTML = `
+    <header class="tete"><button class="retour" id="b-retour">← Retour</button></header>
+    <main class="centre large-profils">
+      <h2>Profils des membres</h2>
+      <p class="note">Mis à jour à la fin de chaque partie animée depuis cet ordinateur. Un membre est reconnu par son pseudo : demandez à chacun de garder le même.</p>
+      <div class="scroll"><table class="profils-table">
+        <thead><tr><th>Membre</th><th>Parties</th><th>Bonnes réponses</th><th>Réussite</th><th>Meilleur score</th><th>Victoires</th><th>Dernière partie</th><th></th></tr></thead>
+        <tbody>${liste.map((p) => `<tr><td>${esc(p.nom)}</td><td>${p.parties}</td><td><b>${p.justes}</b> / ${p.questions}</td>
+          <td><span class="jauge"><i style="width:${Math.round(p.taux * 100)}%"></i></span> ${Math.round(p.taux * 100)} %</td>
+          <td>${p.meilleur}</td><td>${p.victoires}</td><td>${fmtJour(p.derniere)}</td>
+          <td><button class="petit" data-suppr="${esc(p.cle)}" aria-label="Supprimer le profil de ${esc(p.nom)}">✕</button></td></tr>`).join('')
+          || '<tr><td colspan="8" class="vide">Aucun profil pour l’instant : ils apparaîtront après la première partie.</td></tr>'}</tbody>
+      </table></div>
+      <div class="ligne"><button id="b-copier" ${liste.length ? '' : 'disabled'}>Copier les profils</button><button id="b-importer">Importer</button></div>
+      <textarea id="import" rows="4" hidden placeholder="Collez ici les profils copiés depuis un autre ordinateur"></textarea>
+    </main>`;
+  $('#b-retour').addEventListener('click', () => (depuisPodium ? podium() : accueil()));
+  let confirme = '';
+  on('[data-suppr]', 'click', (e) => {
+    const b = e.currentTarget as HTMLButtonElement, k = b.dataset.suppr!;
+    if (confirme !== k) { confirme = k; b.textContent = 'Sûr ?'; return; }
+    delete profils[k];
+    ecrire(CLE_PROFILS, profils);
+    ecranProfils(depuisPodium);
+  });
+  $('#b-copier').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(JSON.stringify(profils)); b.textContent = 'Copié !'; } catch { b.textContent = 'Copie impossible'; }
+  });
+  $('#b-importer').addEventListener('click', () => {
+    const ta = $<HTMLTextAreaElement>('#import');
+    if (ta.hidden) { ta.hidden = false; ta.focus(); return; }
+    try {
+      const lus = JSON.parse(ta.value) as Record<string, Profil>;
+      const ok = Object.fromEntries(Object.entries(lus).filter(([, p]) => p && typeof p.nom === 'string' && Number.isFinite(p.justes)));
+      ecrire(CLE_PROFILS, { ...profils, ...ok });
+      ecranProfils(depuisPodium);
     } catch { ta.value = ''; ta.placeholder = 'Texte non reconnu : collez exactement ce qui a été copié.'; }
   });
 }

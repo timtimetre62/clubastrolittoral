@@ -21,8 +21,8 @@ export type MsgHote =
   | { t: 'attente'; texte: string }
   | { t: 'question'; n: number; total: number; q: string; choix: string[]; duree: number }
   | { t: 'stop' }
-  | { t: 'resultat'; juste: boolean; repondu: boolean; gagnes: number; score: number; rang: number; nb: number; bonne: string }
-  | { t: 'fin'; score: number; rang: number; nb: number };
+  | { t: 'resultat'; juste: boolean; repondu: boolean; gagnes: number; score: number; rang: number; nb: number; bonne: string; justes: number; faites: number }
+  | { t: 'fin'; score: number; rang: number; nb: number; justes: number; total: number };
 
 /** Ouvre la partie sous le code donné. Rejette si le code est déjà pris. */
 export function ouvrirPartie(code: string, onConnexion: (c: DataConnection) => void): Promise<Peer> {
