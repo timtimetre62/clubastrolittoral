@@ -1,7 +1,7 @@
 // Service worker : l'appli reste utilisable hors connexion sur le terrain.
 // Stratégie « réseau d'abord, cache en secours » pour la page, « cache d'abord »
 // pour le reste (scripts, données du ciel, icônes), mis à jour en arrière-plan.
-const CACHE = 'ciel-v1';
+const CACHE = 'ciel-v2';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -20,8 +20,9 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req).then((r) => { caches.open(CACHE).then((c) => c.put('./', r.clone())); return r; })
-        .catch(() => caches.match('./')),
+      // Chaque page (carte, quiz) est gardée sous sa propre adresse.
+      fetch(req).then((r) => { if (r.ok) caches.open(CACHE).then((c) => c.put(req, r.clone())); return r; })
+        .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('./'))),
     );
     return;
   }
