@@ -8,7 +8,7 @@ export default defineConfig({
     target: 'es2020',
     chunkSizeWarningLimit: 800,
     rollupOptions: {
-      input: { carte: resolve(import.meta.dirname, 'index.html'), quiz: resolve(import.meta.dirname, 'quiz.html') },
+      input: Object.fromEntries(['index', 'quiz', 'outils', 'cadrage', 'lumiere', 'chant', 'echelle', 'compte', 'meteores', 'aurores'].map((n) => [n === 'index' ? 'carte' : n, resolve(import.meta.dirname, `${n}.html`)])),
     },
   },
 });

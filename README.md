@@ -79,6 +79,38 @@ menu Affichage de la carte.
   avec `VITE_PEER_HOST`, `VITE_PEER_PORT`, `VITE_PEER_PATH` et
   `VITE_PEER_SECURE` (serveur [peerjs-server](https://github.com/peers/peerjs-server)).
 
+## Outils du club (`outils.html`)
+
+- **Rendez-vous du ciel** (`compte.html`) : compte à rebours du prochain grand
+  événement (éclipses visibles d'ici, étoiles filantes avec la gêne de la Lune,
+  oppositions, élongations, pleines et nouvelles Lunes, saisons) et passages
+  visibles de l'ISS sur 3 jours (orbite récupérée chez CelesTrak, calcul avec
+  satellite.js).
+- **Simulateur de cadrage** (`cadrage.html`) : un objet vu par chaque couple
+  télescope + caméra du club, à l'échelle, avec le meilleur choix mis en avant,
+  l'échantillonnage et la pleine Lune en comparaison.
+- **Le voyage de la lumière** (`lumiere.html`) : l'étoile dont la lumière est
+  partie à votre date de naissance, et une frise de l'histoire racontée par la
+  lumière des étoiles.
+- **Le ciel qui chante** (`chant.html`) : une constellation ou le ciel du soir
+  transformés en musique (hauteur, éclat et couleur des étoiles).
+- **Le système solaire sur la côte** (`echelle.html`) : le Soleil posé sur la
+  plage, les planètes à l'échelle sur la carte (OpenStreetMap, Leaflet).
+- **Étoiles filantes et bolides** (`meteores.html`) : essaims actifs de la nuit
+  et taux attendu (calendrier IMO, Lune comprise), ciel animé où les météores
+  partent des vrais radiants, comptage avec calcul du ZHR et export, formulaire
+  « J'ai vu un bolide ! » (trajectoire tracée sur le ciel, essaim d'origine,
+  carnet du club, liens Vigie-Ciel / IMO), couleurs, spectre et matière des
+  météores et des météorites.
+- **Aurores boréales** (`aurores.html`) : indice Kp prévu et vent solaire en
+  direct (NOAA SWPC), seuils de visibilité pour le club, simulation de l'horizon
+  nord selon Kp, ovale OVATION sur le globe (fonds Natural Earth via
+  `world-atlas`) et modèle de secours hors connexion.
+
+Les distances d'étoiles (`public/outils/etoiles.json`) viennent du catalogue
+[HYG v4.1](https://github.com/astronexus/HYG-Database) (licence CC BY-SA 4.0) ;
+pour les régénérer : `node scripts/build-etoiles-distances.mjs hygdata_v41.csv`.
+
 ## Feuille de route
 
 1. ✅ Carte du ciel de base
