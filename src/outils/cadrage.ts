@@ -2,6 +2,7 @@
 import { entete, esc, $, lire, ecrire } from './commun';
 import { chargerDso, titreDso, designation, NOMS_FAMILLES, type Dso } from '../dso';
 import { INSTRUMENTS_CLUB, CAMERAS_CLUB, SELECTION } from '../soiree';
+import { rendreAstre } from './planetes-rendu';
 import { champCapteur, verdictCadrage, avisEchantillonnage, melangeur } from './calculs';
 import { DEG } from '../astro';
 import { PLANETES, planeteParNom, etatPlanete, verdictPlanetaire, type EtatPlanete } from './planetes-calc';
@@ -255,6 +256,9 @@ function dessinerPlanete(cv: HTMLCanvasElement, e: EtatPlanete, lw: number, lh: 
   g.restore(); g.strokeStyle = '#ffffff66'; g.strokeRect(mx, my, mw, mh);
 }
 
+/** Netteté typique d'une image planétaire empilée sur la Côte d’Opale (largeur à mi-hauteur, secondes d'arc). */
+const TURBULENCE = 0.8;
+
 function peindre(g: CanvasRenderingContext2D, e: EtatPlanete, W: number, H: number, px: number, etoiles: boolean) {
   g.fillStyle = e.p.cle === 'soleil' ? '#000' : '#01020a'; g.fillRect(0, 0, W, H);
   const cx = W / 2, cy = H / 2, R = (e.diametre / 2) * px;
@@ -276,64 +280,12 @@ function peindre(g: CanvasRenderingContext2D, e: EtatPlanete, W: number, H: numb
     g.fillStyle = '#a3b0d8'; g.font = '12px system-ui'; g.textAlign = 'center'; g.fillText(`${e.p.nom} : ${nf(R * 2, 1)} pixel`, cx, cy + 22);
     return;
   }
-  const ry = R * (1 - e.p.aplati);
-  const disque = (couleurs: string[]) => {
-    const gr = g.createRadialGradient(cx - R * 0.3, cy - ry * 0.3, R * 0.1, cx, cy, R);
-    gr.addColorStop(0, couleurs[0]); gr.addColorStop(1, couleurs[1]);
-    g.fillStyle = gr; g.beginPath(); g.ellipse(cx, cy, R, ry, 0, 0, 7); g.fill();
-  };
-  // Anneaux de Saturne : moitié arrière, planète, moitié avant
-  const anneaux = (moitie: 'arriere' | 'avant') => {
-    if (e.anneaux === null) return;
-    const s = Math.max(0.02, Math.abs(Math.sin(e.anneaux * DEG)));
-    g.save(); g.beginPath();
-    if (moitie === 'arriere') g.rect(0, 0, W, cy); else g.rect(0, cy, W, H);
-    g.clip();
-    for (const [r1, r2, c] of [[1.24, 1.53, 'rgba(200,180,140,.45)'], [1.53, 1.95, 'rgba(240,222,180,.95)'], [2.03, 2.27, 'rgba(220,200,160,.85)']] as [number, number, string][]) {
-      // Anneau plat vu en biais : couronne écrasée verticalement par sin(inclinaison)
-      g.fillStyle = c; g.beginPath();
-      g.ellipse(cx, cy, r2 * R, r2 * R * s, 0, 0, 7); g.ellipse(cx, cy, r1 * R, r1 * R * s, 0, 0, 7, true);
-      g.fill('evenodd');
-    }
-    g.restore();
-  };
-  anneaux('arriere');
-  g.save(); g.beginPath(); g.ellipse(cx, cy, R, ry, 0, 0, 7); g.clip();
-  disque(e.p.couleurs);
-  switch (e.p.cle) {
-    case 'soleil':
-      for (const [x, y, t] of [[-0.3, 0.1, 0.05], [0.35, -0.2, 0.035], [0.1, 0.45, 0.025]]) { g.fillStyle = '#4a2a10'; g.beginPath(); g.arc(cx + x * R, cy + y * R, t * R, 0, 7); g.fill(); }
-      { const lim = g.createRadialGradient(cx, cy, R * 0.6, cx, cy, R); lim.addColorStop(0, 'rgba(0,0,0,0)'); lim.addColorStop(1, 'rgba(120,40,0,.55)'); g.fillStyle = lim; g.fillRect(cx - R, cy - R, 2 * R, 2 * R); }
-      break;
-    case 'lune':
-      for (const [x, y, t] of [[-0.25, -0.25, 0.28], [0.2, -0.35, 0.2], [0.3, 0.05, 0.18], [-0.05, 0.1, 0.22], [-0.4, 0.2, 0.16]]) { g.fillStyle = 'rgba(90,88,80,.45)'; g.beginPath(); g.ellipse(cx + x * R, cy + y * R, t * R, t * R * 0.8, 0.4, 0, 7); g.fill(); }
-      g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(cx - 0.1 * R, cy + 0.6 * R, 0.05 * R, 0, 7); g.fill(); // Tycho
-      break;
-    case 'jupiter':
-      for (const [y, h, c] of [[-0.62, 0.1, 'rgba(150,100,70,.45)'], [-0.32, 0.16, 'rgba(160,100,60,.6)'], [0.12, 0.18, 'rgba(160,95,55,.65)'], [0.5, 0.08, 'rgba(150,105,75,.4)']] as [number, number, string][]) {
-        g.fillStyle = c; g.fillRect(cx - R, cy + y * ry, 2 * R, h * ry);
-      }
-      g.fillStyle = 'rgba(190,90,60,.85)'; g.beginPath(); g.ellipse(cx + 0.3 * R, cy + 0.4 * ry, 0.13 * R, 0.07 * R, 0, 0, 7); g.fill(); // Grande Tache rouge
-      break;
-    case 'saturne':
-      for (const [y, h] of [[-0.3, 0.12], [0.15, 0.1]]) { g.fillStyle = 'rgba(170,130,70,.35)'; g.fillRect(cx - R, cy + y * ry, 2 * R, h * ry); }
-      break;
-    case 'mars':
-      for (const [x, y, t] of [[-0.2, 0.1, 0.3], [0.25, -0.1, 0.2], [0.05, 0.4, 0.18]]) { g.fillStyle = 'rgba(110,50,30,.5)'; g.beginPath(); g.ellipse(cx + x * R, cy + y * R, t * R, t * R * 0.6, 0.3, 0, 7); g.fill(); }
-      g.fillStyle = '#fbf7f2'; g.beginPath(); g.ellipse(cx, cy - 0.88 * R, 0.32 * R, 0.14 * R, 0, 0, 7); g.fill(); // calotte polaire
-      break;
-  }
-  // Phase : ombre côté opposé au Soleil
-  if (e.p.cle !== 'soleil' && e.eclairee < 0.995) {
-    const th = e.angleSoleil * DEG, k = e.eclairee;
-    g.save(); g.translate(cx, cy); g.rotate(Math.atan2(-Math.cos(th), -Math.sin(th))); // +x vers le Soleil
-    const rx = Math.abs(R * (2 * k - 1));
-    g.fillStyle = 'rgba(2,3,10,.96)'; g.beginPath();
-    g.arc(0, 0, R + 1, -Math.PI / 2, Math.PI / 2, true);
-    g.ellipse(0, 0, rx, R + 1, 0, Math.PI / 2, -Math.PI / 2, k < 0.5);
-    g.fill(); g.restore();
-  }
-  g.restore();
-  anneaux('avant');
+  // Globe (et anneaux) rendus pixel par pixel, puis adoucis par la turbulence (environ 0,8″ après empilement des meilleures images).
+  const th = e.angleSoleil * DEG;
+  const sprite = rendreAstre({ cle: e.p.cle, aplati: e.p.aplati, inclinaison: e.anneaux ?? 0, eclairee: e.eclairee, dirSoleil: Math.atan2(-Math.cos(th), -Math.sin(th)) }, R);
+  const flou = (TURBULENCE / 2.355) * px;
+  if (flou > 0.35) g.filter = `blur(${flou.toFixed(2)}px)`;
+  g.drawImage(sprite, cx - sprite.width / 2, cy - sprite.height / 2);
+  g.filter = 'none';
   if (e.p.cle === 'soleil') { g.strokeStyle = 'rgba(255,200,120,.25)'; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, R + 3, 0, 7); g.stroke(); }
 }
