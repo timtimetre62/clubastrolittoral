@@ -64,3 +64,6 @@ td.n, th.n { text-align: right; white-space: nowrap; }
   .nav-outils { flex-wrap: wrap; gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+/* Barre de navigation : défilement sans barre visible (Windows affichait une barre grise) */
+.nav-outils nav { scrollbar-width: none; }
+.nav-outils nav::-webkit-scrollbar { display: none; }
