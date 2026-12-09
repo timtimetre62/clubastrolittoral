@@ -31,6 +31,8 @@ button {
 }
 button:hover { background: rgba(60, 80, 130, 0.8); }
 button.principal { background: #2f4a8a; border-color: #4a6ab8; }
+a.icone.accueil { flex: none; width: 42px; min-height: 40px; display: grid; place-items: center; color: var(--texte); background: var(--bouton); border: 1px solid var(--bord); border-radius: 10px; }
+a.icone.accueil svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
 button.icone { width: 42px; padding: 0; display: grid; place-items: center; }
 button.icone svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 button[aria-pressed="true"] { background: #7a1f1f; border-color: #b33; }

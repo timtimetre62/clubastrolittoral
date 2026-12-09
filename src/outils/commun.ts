@@ -91,7 +91,7 @@ export function couleurCI(ci: number): [number, number, number] {
 // ---------------------------------------------------------------- En-tête commun
 
 const OUTILS: [string, string][] = [
-  ['outils.html', 'Tous les outils'], ['cadrage.html', 'Cadrage'], ['lumiere.html', 'Voyage de la lumière'],
+  ['./', 'Menu'], ['carte.html', 'Carte du ciel'], ['cadrage.html', 'Cadrage'], ['lumiere.html', 'Voyage de la lumière'],
   ['chant.html', 'Le ciel qui chante'], ['echelle.html', 'Système solaire à l’échelle'], ['compte.html', 'Rendez-vous du ciel'],
   ['meteores.html', 'Étoiles filantes'], ['aurores.html', 'Aurores'],
 ];
@@ -99,7 +99,7 @@ const OUTILS: [string, string][] = [
 export function entete(actif: string) {
   const h = document.createElement('header');
   h.className = 'nav-outils';
-  h.innerHTML = `<a href="./" class="retour">← Carte du ciel</a><nav class="scroll">${OUTILS.map(([u, t]) =>
+  h.innerHTML = `<a href="./" class="retour">← Menu du club</a><nav class="scroll">${OUTILS.map(([u, t]) =>
     `<a href="${u}" class="${u === actif ? 'actif' : ''}">${t}</a>`).join('')}<a href="quiz.html">Astro-Quiz</a></nav>`;
   document.body.prepend(h);
   const nav = h.querySelector('nav')!, act = nav.querySelector<HTMLElement>('.actif');

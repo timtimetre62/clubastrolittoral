@@ -1,14 +1,15 @@
 // Page d'accueil des outils du club.
-import { entete } from './commun';
+import './commun'; // styles communs ; pas de barre de navigation sur le menu lui-même
+import { ILLUSTRATIONS } from './illustrations';
 
-entete('outils.html');
+
 const app = document.createElement('main');
 app.className = 'page';
 document.body.append(app);
 const style = document.createElement('style');
 style.textContent = `
   .tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
-  .tuile { display: grid; grid-template-rows: 170px auto; border-radius: 18px; overflow: hidden; background: var(--fond2); border: 1px solid var(--bord); color: var(--texte); text-decoration: none; transition: transform .15s; }
+  .tuile { display: grid; grid-template-rows: 200px auto; border-radius: 18px; overflow: hidden; background: var(--fond2); border: 1px solid var(--bord); color: var(--texte); text-decoration: none; transition: transform .15s; }
   .tuile:hover { transform: translateY(-3px); border-color: #5a6ac0; }
   .tuile svg { width: 100%; height: 100%; display: block; }
   .tuile div { padding: 14px 16px 18px; }
@@ -20,6 +21,8 @@ const ciel = (contenu: string, fond = '#0b1438') => `<svg viewBox="0 0 340 170" 
   Array.from({ length: 40 }, (_, i) => `<circle cx="${(i * 97) % 340}" cy="${(i * 53) % 170}" r="${i % 7 === 0 ? 1.4 : 0.7}" fill="#fff" opacity=".6"/>`).join('')}${contenu}</svg>`;
 
 const TUILES: [string, string, string, string][] = [
+  ['carte.html', 'Carte du ciel et soirées', 'Le ciel en direct depuis le terrain du club, la météo et le programme de la soirée d’observation avec les objets à viser.',
+    ciel('<path d="M0 140 Q170 118 340 140 V170 H0z" fill="#0a2a1c"/><polyline points="70,40 110,62 150,55 190,80 235,72 270,100" fill="none" stroke="#7f95e8" stroke-width="1.5"/>' + [[70, 40], [110, 62], [150, 55], [190, 80], [235, 72], [270, 100]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#fff"/>`).join('') + '<circle cx="290" cy="35" r="13" fill="#f3e9c6"/><circle cx="284" cy="31" r="13" fill="#0b1438"/><g transform="translate(60 138) rotate(-35)"><rect x="-6" y="-34" width="12" height="40" rx="2" fill="#cfd8e3"/></g><path d="M58 140 l-10 22 M58 140 l10 22" stroke="#cfd8e3" stroke-width="2.5"/>', '#0b1438')],
   ['compte.html', 'Rendez-vous du ciel', 'Compte à rebours des éclipses, étoiles filantes, oppositions et passages de l’ISS au-dessus du club.',
     ciel('<g transform="translate(170 85) rotate(-15)"><rect x="-55" y="-4" width="110" height="8" rx="2" fill="#cfd8e3"/><rect x="-10" y="-14" width="20" height="28" rx="3" fill="#e9eef5"/>' + [-48, -30, 30, 48].map((x) => `<rect x="${x - 7}" y="-48" width="14" height="40" fill="#3d6fb6" stroke="#9cc0f0"/><rect x="${x - 7}" y="8" width="14" height="40" fill="#3d6fb6" stroke="#9cc0f0"/>`).join('') + '</g>', '#0d2b37')],
   ['cadrage.html', 'Simulateur de cadrage', 'Un objet, tous les télescopes et caméras du club : voyez lequel cadre le mieux avant la soirée.',
@@ -38,7 +41,8 @@ const TUILES: [string, string, string, string][] = [
     ciel(['#e5484d', '#3e7bfa', '#e8a400', '#20a464'].map((c, i) => `<rect x="${70 + (i % 2) * 104}" y="${30 + Math.floor(i / 2) * 58}" width="96" height="50" rx="10" fill="${c}"/>`).join(''))],
 ];
 
+const ORDRE = ['carte.html', 'quiz.html', 'compte.html', 'meteores.html', 'aurores.html', 'cadrage.html', 'lumiere.html', 'chant.html', 'echelle.html'];
 app.innerHTML = `
-  <h1>Les outils du club</h1>
-  <p class="intro">Pour préparer les soirées, animer les réunions et émerveiller les membres. Tout fonctionne dans le navigateur, sur ordinateur comme sur téléphone.</p>
-  <div class="tuiles">${TUILES.map(([u, t, d, svg]) => `<a class="tuile" href="${u}">${svg}<div><b>${t}</b><span>${d}</span></div></a>`).join('')}</div>`;
+  <h1>Club Astro Littoral</h1>
+  <p class="intro">Toutes les applis du club : préparer les soirées, animer les réunions et émerveiller les membres. Tout fonctionne dans le navigateur, sur ordinateur comme sur téléphone.</p>
+  <div class="tuiles">${ORDRE.map((u) => TUILES.find((t) => t[0] === u)!).map(([u, t, d, svg]) => `<a class="tuile" href="${u}">${ILLUSTRATIONS[u]?.() ?? svg}<div><b>${t}</b><span>${d}</span></div></a>`).join('')}</div>`;

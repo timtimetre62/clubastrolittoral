@@ -51,7 +51,7 @@ function accueil() {
   app.className = 'accueil';
   app.innerHTML = `
     <header class="tete">
-      <a href="./" class="retour">← Carte du ciel</a>
+      <a href="./" class="retour">← Menu du club</a>
     </header>
     <main class="centre">
       <h1>Astro-Quiz<br><span>du Club Astro Littoral</span></h1>
