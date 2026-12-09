@@ -47,7 +47,7 @@ app.innerHTML = `
   <p class="intro">Choisissez un objet : voici comment il apparaîtrait avec chaque télescope et chaque caméra du club, à la bonne échelle.
     Le cadre doré désigne le meilleur choix.</p>
   <div class="cmd-cadrage">
-    <label>Objet <input type="search" id="objet" list="liste-objets" value="${esc(r.objet)}" placeholder="M 42, NGC 7000, Pléiades…" /></label>
+    <label>Objet <input type="search" id="objet" list="liste-objets" value="${esc(r.objet)}" placeholder="M 42, Jupiter, NGC 7000, Lune…" /></label>
     <label>Caméra <select id="camera"><option value="tous">Toutes les caméras adaptées</option>${CAMERAS_CLUB.map((c) => `<option value="${c.id}">${esc(c.nom)}</option>`).join('')}</select></label>
     <div><label class="case-lune"><input type="checkbox" id="reducteur" ${r.reducteur ? 'checked' : ''}/> Réducteur 0,8×</label>
       <label class="case-lune"><input type="checkbox" id="lune" ${r.lune ? 'checked' : ''}/> Montrer la pleine Lune à la même échelle</label>
@@ -135,7 +135,7 @@ function afficher() {
   const photos = $<HTMLInputElement>('#photos').checked;
   const barlow = +$<HTMLSelectElement>('#barlow').value;
   ecrire('cadrage', { objet: saisie, camera, reducteur: red, lune, photos, barlow });
-  if (i === undefined) { $('#info').textContent = 'Objet introuvable : essayez M 42, NGC 7000, IC 434…'; $('#cases').innerHTML = ''; return; }
+  if (i === undefined) { $('#info').textContent = 'Objet introuvable : essayez M 42, Jupiter, NGC 7000, IC 434…'; $('#cases').innerHTML = ''; return; }
   const o = objets[i];
   const choix = SELECTION.find((c) => o.ids.some(([, d]) => d === c.id));
   const taille = choix?.taille ?? (o.maj || 2);
@@ -177,7 +177,7 @@ const fmtMin = (m: number) => (m >= 60 ? `${(m / 60).toFixed(1).replace('.', ','
     if (o.nom && !parNom.has(o.nom.toLowerCase())) parNom.set(o.nom.toLowerCase(), i);
   });
   const vedettes = objets.filter((o) => o.cats.has('M') || o.cats.has('C'));
-  $('#liste-objets').innerHTML = vedettes.map((o) => `<option value="${esc(designation(o))}">${esc(o.nom || '')}</option>`).join('');
+  $('#liste-objets').innerHTML = PLANETES.map((p) => `<option value="${p.nom}">${p.cle === 'soleil' ? 'Filtre solaire obligatoire' : p.cle === 'lune' ? 'Notre satellite' : 'Planète'}</option>`).join('') + vedettes.map((o) => `<option value="${esc(designation(o))}">${esc(o.nom || '')}</option>`).join('');
   afficher();
 })().catch(() => { $('#info').textContent = 'Impossible de charger le catalogue.'; });
 
