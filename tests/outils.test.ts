@@ -93,3 +93,77 @@ describe('simulateur de cadrage', () => {
     expect(a()).toBe(b());
   });
 });
+
+import {
+  ESSAIMS_IMO, actif, zhrDuJour, tauxAttendu, zhrObserve, ecartRadiant, associerBolide, horizontal, essaimsDeLaNuit,
+  latGeomag, kpNecessaire, hauteurAurore, verdictAurore, lirePrevisionKp, lireNoaa, probaOvation, couleurMeteore, poidsRaies, RAIES, ovaleModele,
+} from '../src/outils/meteores-calc';
+
+describe('étoiles filantes', () => {
+  const gem = ESSAIMS_IMO.find((e) => e.code === 'GEM')!;
+  const qua = ESSAIMS_IMO.find((e) => e.code === 'QUA')!;
+  it('connaît les périodes d’activité, y compris à cheval sur deux années', () => {
+    expect(actif(gem, new Date('2026-12-14T00:00Z'))).toBe(true);
+    expect(actif(gem, new Date('2026-12-25T00:00Z'))).toBe(false);
+    expect(actif(qua, new Date('2026-12-30T00:00Z'))).toBe(true);
+    expect(actif(qua, new Date('2027-01-04T00:00Z'))).toBe(true);
+    expect(zhrDuJour(gem, new Date('2026-12-14T12:00Z'))).toBeCloseTo(150, 0);
+    expect(zhrDuJour(gem, new Date('2026-12-10T12:00Z'))).toBeLessThan(30);
+  });
+  it('calcule le taux attendu et le ZHR à la manière de l’IMO', () => {
+    expect(tauxAttendu(100, 90, 6.5, 2.2)).toBeCloseTo(100);
+    expect(tauxAttendu(100, 30, 6.5, 2.2)).toBeCloseTo(50);
+    expect(tauxAttendu(100, -5, 6.5, 2.2)).toBe(0);
+    // 50 météores en 1 h, radiant à 30°, Lm 6,5, ciel dégagé : ZHR 100 ± 14
+    const z = zhrObserve(50, 1, 6.5, 30, 2.2)!;
+    expect(z.zhr).toBeCloseTo(100);
+    expect(z.erreur).toBeCloseTo(100 / Math.sqrt(50));
+    expect(zhrObserve(50, 1, 6.5, 30, 2.2, 0.5)!.zhr).toBeCloseTo(200);
+  });
+  it('trouve les Géminides la nuit du 13 au 14 décembre au club', () => {
+    const n = essaimsDeLaNuit(new Date('2026-12-13T17:30Z'), new Date('2026-12-14T06:30Z'), LIEU_CLUB, 6);
+    expect(n[0].e.code).toBe('GEM');
+    expect(n[0].hauteurMax).toBeGreaterThan(60);
+    expect(n[0].hrMax).toBeGreaterThan(40);
+  });
+  it('associe un bolide au radiant situé sur le prolongement de sa trace', () => {
+    const d = new Date('2026-12-14T00:00Z');
+    const r = horizontal(gem.ra, gem.dec, d, LIEU_CLUB);
+    // Bolide qui s'éloigne du radiant vers le zénith
+    const debut = { az: r.az, alt: r.alt + 10 }, fin = { az: r.az, alt: r.alt + 25 };
+    expect(ecartRadiant(debut, fin, r).recul).toBeGreaterThan(0);
+    expect(associerBolide(debut, fin, d, LIEU_CLUB)[0].e.code).toBe('GEM');
+    // Le même bolide dans l'autre sens s'approche du radiant : impossible.
+    expect(associerBolide(fin, debut, d, LIEU_CLUB).some((c) => c.e.code === 'GEM')).toBe(false);
+  });
+  it('donne aux météores lents une teinte chaude et aux rapides une teinte froide', () => {
+    const [r1, , b1] = couleurMeteore(20), [r2, , b2] = couleurMeteore(70);
+    expect(r1 - b1).toBeGreaterThan(r2 - b2);
+    const ca = RAIES.findIndex((r) => r.el === 'Ca');
+    expect(poidsRaies(70)[ca]).toBeGreaterThan(poidsRaies(15)[ca]);
+  });
+});
+
+describe('aurores', () => {
+  it('situe le club vers 52° de latitude géomagnétique et demande une forte tempête', () => {
+    expect(latGeomag(LIEU_CLUB.lat, LIEU_CLUB.lon)).toBeGreaterThan(51);
+    expect(latGeomag(LIEU_CLUB.lat, LIEU_CLUB.lon)).toBeLessThan(54);
+    expect(kpNecessaire(LIEU_CLUB.lat, LIEU_CLUB.lon, 'photo')).toBeGreaterThanOrEqual(6.5);
+    expect(kpNecessaire(LIEU_CLUB.lat, LIEU_CLUB.lon, 'oeil')!).toBeGreaterThan(kpNecessaire(LIEU_CLUB.lat, LIEU_CLUB.lon, 'photo')!);
+    expect(kpNecessaire(69.6, 18.9, 'oeil')).toBeLessThan(2); // Tromsø
+    expect(verdictAurore(LIEU_CLUB.lat, LIEU_CLUB.lon, 3)).toBe('rien');
+    expect(verdictAurore(LIEU_CLUB.lat, LIEU_CLUB.lon, 9)).toBe('oeil');
+  });
+  it('fait monter l’aurore dans le ciel quand Kp augmente', () => {
+    expect(hauteurAurore(LIEU_CLUB.lat, LIEU_CLUB.lon, 9)).toBeGreaterThan(hauteurAurore(LIEU_CLUB.lat, LIEU_CLUB.lon, 7));
+    expect(ovaleModele(68, 20, 3, new Date('2026-12-09T23:00Z'))).toBeGreaterThan(ovaleModele(50, 2, 3, new Date('2026-12-09T23:00Z')));
+  });
+  it('lit les formats NOAA, nouveau (2026) comme ancien', () => {
+    const nouveau = [{ time_tag: '2026-02-19T00:00:00', kp: 3.33, observed: 'observed', noaa_scale: null }, { time_tag: '2026-02-19T03:00:00', kp: 7, observed: 'predicted', noaa_scale: 'G3' }];
+    const ancien = [['time_tag', 'kp', 'observed', 'noaa_scale'], ['2026-02-19 00:00:00', '3.33', 'observed', null]];
+    expect(lirePrevisionKp(nouveau)[1]).toMatchObject({ kp: 7, nature: 'prévu' });
+    expect(lirePrevisionKp(ancien)[0].date.toISOString()).toBe('2026-02-19T00:00:00.000Z');
+    expect(lireNoaa({})).toEqual([]);
+    expect(probaOvation([[2, 55, 12], [2, 70, 80], [100, 56, 90]], 50.75, 1.7)).toBe(12);
+  });
+});

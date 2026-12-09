@@ -93,6 +93,7 @@ export function couleurCI(ci: number): [number, number, number] {
 const OUTILS: [string, string][] = [
   ['outils.html', 'Tous les outils'], ['cadrage.html', 'Cadrage'], ['lumiere.html', 'Voyage de la lumière'],
   ['chant.html', 'Le ciel qui chante'], ['echelle.html', 'Système solaire à l’échelle'], ['compte.html', 'Rendez-vous du ciel'],
+  ['meteores.html', 'Étoiles filantes'], ['aurores.html', 'Aurores'],
 ];
 
 export function entete(actif: string) {
@@ -101,4 +102,6 @@ export function entete(actif: string) {
   h.innerHTML = `<a href="./" class="retour">← Carte du ciel</a><nav class="scroll">${OUTILS.map(([u, t]) =>
     `<a href="${u}" class="${u === actif ? 'actif' : ''}">${t}</a>`).join('')}<a href="quiz.html">Astro-Quiz</a></nav>`;
   document.body.prepend(h);
+  const nav = h.querySelector('nav')!, act = nav.querySelector<HTMLElement>('.actif');
+  if (act) nav.scrollLeft = act.offsetLeft - nav.clientWidth / 2 + act.offsetWidth / 2;
 }

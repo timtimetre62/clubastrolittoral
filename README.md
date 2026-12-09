@@ -96,6 +96,16 @@ menu Affichage de la carte.
   transformés en musique (hauteur, éclat et couleur des étoiles).
 - **Le système solaire sur la côte** (`echelle.html`) : le Soleil posé sur la
   plage, les planètes à l'échelle sur la carte (OpenStreetMap, Leaflet).
+- **Étoiles filantes et bolides** (`meteores.html`) : essaims actifs de la nuit
+  et taux attendu (calendrier IMO, Lune comprise), ciel animé où les météores
+  partent des vrais radiants, comptage avec calcul du ZHR et export, formulaire
+  « J'ai vu un bolide ! » (trajectoire tracée sur le ciel, essaim d'origine,
+  carnet du club, liens Vigie-Ciel / IMO), couleurs, spectre et matière des
+  météores et des météorites.
+- **Aurores boréales** (`aurores.html`) : indice Kp prévu et vent solaire en
+  direct (NOAA SWPC), seuils de visibilité pour le club, simulation de l'horizon
+  nord selon Kp, ovale OVATION sur le globe (fonds Natural Earth via
+  `world-atlas`) et modèle de secours hors connexion.
 
 Les distances d'étoiles (`public/outils/etoiles.json`) viennent du catalogue
 [HYG v4.1](https://github.com/astronexus/HYG-Database) (licence CC BY-SA 4.0) ;

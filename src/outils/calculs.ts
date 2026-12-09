@@ -30,12 +30,31 @@ export type TypeEvenement = 'eclipse' | 'etoiles-filantes' | 'planete' | 'lune' 
 
 export interface Evenement { date: Date; titre: string; detail: string; type: TypeEvenement; importance: 1 | 2 | 3 }
 
-/** Pluies d'étoiles filantes principales : [nom, mois (1-12), jour du maximum, taux horaire zénithal, constellation du radiant]. Dates IMO moyennes. */
-export const ESSAIMS: [string, number, number, number, string][] = [
-  ['Quadrantides', 1, 4, 110, 'du Bouvier'], ['Lyrides', 4, 22, 18, 'de la Lyre'], ['Êta Aquarides', 5, 6, 50, 'du Verseau'],
-  ['Perséides', 8, 12, 100, 'de Persée'], ['Draconides', 10, 8, 10, 'du Dragon'], ['Orionides', 10, 21, 20, 'd’Orion'],
-  ['Léonides', 11, 17, 15, 'du Lion'], ['Géminides', 12, 14, 150, 'des Gémeaux'], ['Ursides', 12, 22, 10, 'de la Petite Ourse'],
+/**
+ * Essaims de météores (calendrier IMO) : code, nom, début et fin d'activité [mois, jour],
+ * maximum [mois, jour], radiant au maximum (AD°, Déc°), vitesse (km/s), ZHR, indice de population r,
+ * constellation du radiant, particularité.
+ */
+export interface Essaim {
+  code: string; nom: string; debut: [number, number]; fin: [number, number]; max: [number, number];
+  ra: number; dec: number; v: number; zhr: number; r: number; radiant: string; note: string;
+}
+export const ESSAIMS_IMO: Essaim[] = [
+  { code: 'QUA', nom: 'Quadrantides', debut: [12, 28], fin: [1, 12], max: [1, 4], ra: 230, dec: 49, v: 41, zhr: 80, r: 2.1, radiant: 'du Bouvier', note: 'Maximum très bref, quelques heures seulement.' },
+  { code: 'LYR', nom: 'Lyrides', debut: [4, 14], fin: [4, 30], max: [4, 22], ra: 271, dec: 34, v: 49, zhr: 18, r: 2.1, radiant: 'de la Lyre', note: 'Le plus vieil essaim connu, observé depuis 2 700 ans.' },
+  { code: 'ETA', nom: 'Êta Aquarides', debut: [4, 19], fin: [5, 28], max: [5, 6], ra: 338, dec: -1, v: 66, zhr: 50, r: 2.4, radiant: 'du Verseau', note: 'Poussières de la comète de Halley, radiant bas chez nous avant l’aube.' },
+  { code: 'CAP', nom: 'Alpha Capricornides', debut: [7, 3], fin: [8, 15], max: [7, 30], ra: 307, dec: -10, v: 23, zhr: 5, r: 2.5, radiant: 'du Capricorne', note: 'Peu nombreuses mais lentes et souvent brillantes : des bolides !' },
+  { code: 'PER', nom: 'Perséides', debut: [7, 17], fin: [8, 24], max: [8, 12], ra: 48, dec: 58, v: 59, zhr: 100, r: 2.2, radiant: 'de Persée', note: 'Les « larmes de saint Laurent », poussières de la comète Swift-Tuttle.' },
+  { code: 'DRA', nom: 'Draconides', debut: [10, 6], fin: [10, 10], max: [10, 8], ra: 262, dec: 54, v: 20, zhr: 10, r: 2.6, radiant: 'du Dragon', note: 'Très variables : parfois presque rien, parfois une averse.' },
+  { code: 'STA', nom: 'Taurides du Sud', debut: [9, 10], fin: [11, 20], max: [10, 10], ra: 32, dec: 9, v: 27, zhr: 5, r: 2.3, radiant: 'du Taureau', note: 'Lentes, riches en bolides, surtout certaines années.' },
+  { code: 'ORI', nom: 'Orionides', debut: [10, 2], fin: [11, 7], max: [10, 21], ra: 95, dec: 16, v: 66, zhr: 20, r: 2.5, radiant: 'd’Orion', note: 'Elles aussi viennent de la comète de Halley.' },
+  { code: 'NTA', nom: 'Taurides du Nord', debut: [10, 20], fin: [12, 10], max: [11, 12], ra: 58, dec: 22, v: 29, zhr: 5, r: 2.3, radiant: 'du Taureau', note: 'Lentes, riches en bolides de novembre.' },
+  { code: 'LEO', nom: 'Léonides', debut: [11, 6], fin: [11, 30], max: [11, 17], ra: 152, dec: 22, v: 71, zhr: 15, r: 2.5, radiant: 'du Lion', note: 'Les plus rapides ; tempêtes historiques en 1833 et 1966.' },
+  { code: 'GEM', nom: 'Géminides', debut: [12, 4], fin: [12, 20], max: [12, 14], ra: 112, dec: 33, v: 35, zhr: 150, r: 2.6, radiant: 'des Gémeaux', note: 'Le plus bel essaim de l’année, visible dès le soir.' },
+  { code: 'URS', nom: 'Ursides', debut: [12, 17], fin: [12, 26], max: [12, 22], ra: 217, dec: 76, v: 33, zhr: 10, r: 3.0, radiant: 'de la Petite Ourse', note: 'Radiant circumpolaire, observable toute la nuit.' },
 ];
+/** Pluies d'étoiles filantes principales : [nom, mois, jour du maximum, ZHR, radiant] (vue simplifiée). */
+export const ESSAIMS: [string, number, number, number, string][] = ESSAIMS_IMO.filter((e) => e.zhr >= 10).map((e) => [e.nom, e.max[0], e.max[1], e.zhr, e.radiant]);
 
 const PLANETES_SUP: [A.Body, string][] = [[A.Body.Mars, 'Mars'], [A.Body.Jupiter, 'Jupiter'], [A.Body.Saturn, 'Saturne'], [A.Body.Uranus, 'Uranus'], [A.Body.Neptune, 'Neptune']];
 const NOMS_ECLIPSE: Record<string, string> = { penumbral: 'par la pénombre', partial: 'partielle', annular: 'annulaire', total: 'totale' };
