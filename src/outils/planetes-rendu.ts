@@ -75,7 +75,7 @@ function surface(cle: string, lat: number, lon: number, n: [number, number, numb
       // Festons bleu-gris au bord sud de la bande équatoriale nord
       const f = lisse(0.62, 0.78, fbm(x * 6, y * 22, z * 6, 3, 23)) * Math.exp(-(((lat - 5.5) / 2.2) ** 2));
       c = mix(c, [118, 112, 118], f * 0.7);
-      c = c.map((v) => v * (0.9 + 0.2 * t2)) as RGB;
+      c = c.map((v) => v * (0.94 + 0.12 * t2)) as RGB;
       // Grande Tache rouge (latitude 22,5° S), avec son anneau clair
       const dl = (((lon - 25) + 540) % 360) - 180, d = Math.hypot(dl / 12, (lat + 22.5) / 5.6);
       if (d < 1.6) {
@@ -110,7 +110,7 @@ function surface(cle: string, lat: number, lon: number, n: [number, number, numb
         s = Math.max(s, Math.exp(-((dl * Math.cos(la * DEG)) ** 2 + (lat - la) ** 2) / (2 * r * r)));
       }
       c = mix(c, [104, 102, 98], lisse(0.3, 0.7, s + (t - 0.5) * 0.9));
-      c = c.map((v) => v * (0.88 + 0.24 * fbm(x * 30, y * 30, z * 30, 3, 13))) as RGB;
+      c = c.map((v) => v * (0.92 + 0.16 * fbm(x * 18, y * 18, z * 18, 2, 13))) as RGB;
       // Tycho et ses rais, Copernic
       for (const [la, lo, r, k] of [[-43, -11, 2, 1], [10, -20, 1.6, 0.7], [-9, -15, 1.2, 0.5]]) {
         const d = Math.hypot((lon - lo) * Math.cos(la * DEG), lat - la);
@@ -132,7 +132,7 @@ function surface(cle: string, lat: number, lon: number, n: [number, number, numb
       return mix([78, 120, 214], [120, 160, 236], lisse(0.6, 0.75, t) * 0.5);
     }
     case 'soleil': {
-      const t = fbm(x * 60, y * 60, z * 60, 2, 2);
+      const t = fbm(x * 25, y * 25, z * 25, 2, 2);
       let c: RGB = [255, 244, 214];
       c = c.map((v) => v * (0.93 + 0.1 * t)) as RGB;
       for (const [la, lo, r] of [[14, -20, 1.6], [-18, 25, 2.2], [10, 40, 1.1]]) {
@@ -188,7 +188,7 @@ export function rendreAstre(p: ParamRendu, R: number): HTMLCanvasElement {
   const alpha = Math.acos(Math.max(-1, Math.min(1, 2 * p.eclairee - 1)));
   const S: [number, number, number] = [Math.sin(alpha) * Math.cos(p.dirSoleil), -Math.sin(alpha) * Math.sin(p.dirSoleil), Math.cos(alpha)];
   const u = ASSOMBRISSEMENT[p.cle] ?? 0.4, k = 1 / (1 - p.aplati);
-  const cx = w / 2, cy = h / 2, ss = 2; // suréchantillonnage 2 × 2 pour des bords nets
+  const cx = w / 2, cy = h / 2, ss = Rr > 60 ? 1 : 2; // suréchantillonnage 2 × 2 pour des bords nets
   // Projection de l'axe du Soleil sur le plan des anneaux, pour l'ombre des anneaux sur le globe et du globe sur les anneaux.
   const ombreGlobe = (px: number, py: number, pz: number) => {
     const ps = px * S[0] + py * S[1] + pz * S[2];

@@ -244,9 +244,9 @@ function dessinerPlanete(cv: HTMLCanvasElement, e: EtatPlanete, lw: number, lh: 
   const pw = Math.max(4, Math.round(largeurArc / echelle)), ph = Math.max(3, Math.round(pw * H / W));
   const oc = document.createElement('canvas'); oc.width = pw; oc.height = ph;
   peindre(oc.getContext('2d')!, e, pw, ph, 1 / echelle, false);
-  g.imageSmoothingEnabled = pw > W; g.drawImage(oc, 0, 0, W, H);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(oc, 0, 0, W, H);
   g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(6, 6, 150, 20);
-  g.fillStyle = '#ffd166'; g.font = '600 11px system-ui'; g.textAlign = 'left'; g.fillText(`Zoom ×${Math.round(zoom)} · pixels réels`, 12, 20);
+  g.fillStyle = '#ffd166'; g.font = '600 11px system-ui'; g.textAlign = 'left'; g.fillText(`Zoom ×${Math.round(zoom)} · résolution réelle`, 12, 20);
   // Médaillon : le champ complet du capteur
   const mw = Math.round(W * 0.32), mh = Math.round(mw * H / W), mx = W - mw - 6, my = H - mh - 6;
   g.save(); g.translate(mx, my); g.beginPath(); g.rect(0, 0, mw, mh); g.clip();
@@ -258,6 +258,7 @@ function dessinerPlanete(cv: HTMLCanvasElement, e: EtatPlanete, lw: number, lh: 
 
 /** Netteté typique d'une image planétaire empilée sur la Côte d’Opale (largeur à mi-hauteur, secondes d'arc). */
 const TURBULENCE = 0.8;
+const RAYON_MAX = 110;
 
 function peindre(g: CanvasRenderingContext2D, e: EtatPlanete, W: number, H: number, px: number, etoiles: boolean) {
   g.fillStyle = e.p.cle === 'soleil' ? '#000' : '#01020a'; g.fillRect(0, 0, W, H);
@@ -282,10 +283,13 @@ function peindre(g: CanvasRenderingContext2D, e: EtatPlanete, W: number, H: numb
   }
   // Globe (et anneaux) rendus pixel par pixel, puis adoucis par la turbulence (environ 0,8″ après empilement des meilleures images).
   const th = e.angleSoleil * DEG;
-  const sprite = rendreAstre({ cle: e.p.cle, aplati: e.p.aplati, inclinaison: e.anneaux ?? 0, eclairee: e.eclairee, dirSoleil: Math.atan2(-Math.cos(th), -Math.sin(th)) }, R);
+  // Calcul plafonné à 110 pixels de rayon (la Lune ou le Soleil plein champ figeaient la page), puis agrandi en douceur.
+  const Rcalc = Math.min(R, RAYON_MAX), k = R / Rcalc;
+  const sprite = rendreAstre({ cle: e.p.cle, aplati: e.p.aplati, inclinaison: e.anneaux ?? 0, eclairee: e.eclairee, dirSoleil: Math.atan2(-Math.cos(th), -Math.sin(th)) }, Rcalc);
   const flou = (TURBULENCE / 2.355) * px;
   if (flou > 0.35) g.filter = `blur(${flou.toFixed(2)}px)`;
-  g.drawImage(sprite, cx - sprite.width / 2, cy - sprite.height / 2);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(sprite, cx - (sprite.width * k) / 2, cy - (sprite.height * k) / 2, sprite.width * k, sprite.height * k);
   g.filter = 'none';
   if (e.p.cle === 'soleil') { g.strokeStyle = 'rgba(255,200,120,.25)'; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, R + 3, 0, 7); g.stroke(); }
 }
