@@ -114,3 +114,24 @@ export interface Progression { faites: Record<string, string>; quiz: Record<stri
 
 /** Part des leçons terminées, entre 0 et 1. */
 export const avancement = (prog: Progression, ids: string[]) => (ids.length ? ids.filter((i) => prog.faites[i]).length / ids.length : 0);
+
+// ---------------------------------------------------------------- Atelier : mise au point et collimation
+
+/** Zone de mise au point critique (µm) : la tolérance de mise au point pour un rapport F/D donné (λ = 0,55 µm). */
+export const zoneCritique = (fd: number) => 4.88 * 0.55 * fd * fd;
+
+/** Les trois vis d'un support, à 120° les unes des autres : effet d'un quart de tour sur l'inclinaison (x, y). */
+export const VIS_120 = [90, 210, 330].map((a) => ({ x: Math.cos((a * Math.PI) / 180), y: -Math.sin((a * Math.PI) / 180) }));
+
+/** Erreur résiduelle de collimation, combinant secondaire et primaire (unités du simulateur, 0 = parfait). */
+export const erreurCollimation = (s: { x: number; y: number }, p: { x: number; y: number }) => Math.hypot(s.x, s.y) + Math.hypot(p.x, p.y);
+
+/** Courbe de transfert des tons moyens (comme PixInsight ou Siril) : m = 0,5 laisse l'image linéaire. */
+export function mtf(x: number, m: number): number {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  return ((m - 1) * x) / ((2 * m - 1) * x - m);
+}
+
+/** Étirement complet : point noir, tons moyens, point blanc. */
+export const etirer = (v: number, noir: number, milieu: number, blanc: number) => mtf((v - noir) / Math.max(1e-6, blanc - noir), milieu);

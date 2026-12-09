@@ -124,7 +124,7 @@ function accueil() {
       <div class="lecons">${n.lecons.map((l, j) => `<button class="carte-lecon${prog.faites[l.id] ? ' faite' : ''}" data-ouvrir="${l.id}">
         <span class="etat">${prog.faites[l.id] ? '✓' : j + 1}</span><b>${esc(l.titre)}</b><small>${l.duree} min${l.outil ? ' · avec un outil' : ''}${l.calcul ? ' · calculateur' : ''}${prog.quiz[l.id] !== undefined ? ` · quiz ${Math.round(prog.quiz[l.id] * 100)} %` : ''}</small></button>`).join('')}</div>
     </section>`).join('')}
-    <p class="note">Pour animer une séance au local, ouvrez une leçon puis « Projeter » : le texte passe en très grand, en plein écran. <button id="raz" style="min-height:0;padding:2px 10px;font-size:13px;margin-left:8px">Remettre ma progression à zéro</button></p>`;
+    <p class="note">Pour animer une séance au local, composez-la dans le <a href="seance.html">mode animateur</a>, ou ouvrez une leçon puis « Projeter ». <button id="raz" style="min-height:0;padding:2px 10px;font-size:13px;margin-left:8px">Remettre ma progression à zéro</button></p>`;
   $('#raz').addEventListener('click', () => {
     if (!confirm('Effacer votre progression sur cet appareil ?')) return;
     prog = { faites: {}, quiz: {} }; sauver(); accueil();

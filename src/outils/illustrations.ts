@@ -296,7 +296,82 @@ function polaire() {
     <g font-family="system-ui" font-weight="800" fill="#fff"><text x="24" y="196" font-size="13" fill="#9fb2ff">Polaire à</text><text x="24" y="214" font-size="17">4 h 15</text></g>`);
 }
 
+// ---------------------------------------------------------------- Atelier des réglages
+
+function atelier() {
+  const id = 'ia';
+  const cx = 120, cy = 112;
+  const aigrette = (a: number, dy: number, o: number) => `<g transform="translate(296 112) rotate(${a})"><path d="M-88 ${dy}H88" stroke="#fff" stroke-width="6" opacity="${o * 0.18}" filter="url(#${id}-flou)"/><path d="M-88 ${dy}H88" stroke="url(#${id}-aig)" stroke-width="1.8"/></g>`;
+  return svg(`<defs>${defsCommuns(id, '#05060d', '#121735')}
+      <radialGradient id="${id}-prim"><stop offset="0" stop-color="#a9b2c8"/><stop offset=".8" stop-color="#6c7389"/><stop offset="1" stop-color="#454b5e"/></radialGradient>
+      <linearGradient id="${id}-aig" gradientUnits="userSpaceOnUse" x1="-88" y1="0" x2="88" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="${id}-etoile"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#fff"/><stop offset="1" stop-color="#cfe0ff" stop-opacity="0"/></radialGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#${id}-ciel)"/>${etoiles(id, 88, 60)}
+    <circle cx="${cx}" cy="${cy}" r="92" fill="#14161f" stroke="#2a3670" stroke-width="3"/>
+    <circle cx="${cx}" cy="${cy}" r="66" fill="#3a3e4c"/><circle cx="${cx}" cy="${cy}" r="60" fill="url(#${id}-prim)"/>
+    ${[90, 210, 330].map((a) => { const t = (a * Math.PI) / 180; return `<rect x="-6" y="-3" width="12" height="8" fill="#20232e" transform="translate(${(cx + Math.cos(t) * 60).toFixed(1)} ${(cy - Math.sin(t) * 60).toFixed(1)}) rotate(${90 - a})"/>`; }).join('')}
+    <g stroke="#141720" stroke-width="2.5">${[45, 135, 225, 315].map((a) => { const t = (a * Math.PI) / 180; return `<path d="M${cx} ${cy}L${(cx + Math.cos(t) * 58).toFixed(1)} ${(cy + Math.sin(t) * 58).toFixed(1)}"/>`; }).join('')}</g>
+    <circle cx="${cx}" cy="${cy}" r="22" fill="#0d0f16"/><circle cx="${cx}" cy="${cy}" r="5" fill="#b8bfd0"/><circle cx="${cx}" cy="${cy}" r="2.6" fill="#000"/>
+    <circle cx="${cx}" cy="${cy}" r="8.5" fill="none" stroke="#fff" stroke-width="2"/>
+    <circle cx="${cx}" cy="${cy}" r="66" fill="none" stroke="#c9cfdd" stroke-width="1.5"/>
+    <rect x="212" y="28" width="168" height="168" rx="14" fill="#000" stroke="#ffffff22"/>
+    ${aigrette(18, 0, 1)}${aigrette(-18, 0, 1)}${aigrette(0, 0, 1.2)}
+    <circle cx="296" cy="112" r="12" fill="url(#${id}-etoile)"/>
+    <g font-family="system-ui" font-weight="700" font-size="11" fill="#dfe6ff"><text x="${cx}" y="214" text-anchor="middle">Collimation</text><text x="296" y="214" text-anchor="middle">Masque de Bahtinov</text></g>`);
+}
+
+// ---------------------------------------------------------------- Labo de traitement
+
+function traitement() {
+  const id = 'it';
+  const neb = (pref: string, brut: boolean) => `<g>
+      <ellipse cx="0" cy="0" rx="62" ry="40" fill="${brut ? '#5a6b40' : '#e0405e'}" opacity="${brut ? 0.25 : 0.55}" filter="url(#${id}-flou)"/>
+      <ellipse cx="-14" cy="-8" rx="34" ry="22" fill="${brut ? '#6c7a48' : '#ff6b88'}" opacity="${brut ? 0.25 : 0.6}" filter="url(#${id}-flou)"/>
+      <ellipse cx="6" cy="2" rx="16" ry="12" fill="${brut ? '#7d8a5a' : '#6fd6ff'}" opacity="${brut ? 0.3 : 0.75}" filter="url(#${id}-flou)"/>
+      <path d="M-4 -40 C 4 -10 -8 10 6 40" stroke="#000" stroke-width="7" opacity=".45" filter="url(#${pref}-f2)" fill="none"/></g>`;
+  return svg(`<defs>${defsCommuns(id, '#05060d', '#0d1230')}
+      <linearGradient id="${id}-pollu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5a2a" stop-opacity=".7"/><stop offset="1" stop-color="#3a3a1a" stop-opacity=".2"/></linearGradient>
+      <radialGradient id="${id}-vig"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></radialGradient>
+      <filter id="${id}-f2"><feGaussianBlur stdDeviation="3"/></filter>
+      <filter id="${id}-grain"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" seed="3"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0"/></filter>
+      <clipPath id="${id}-g"><rect width="200" height="${H}"/></clipPath><clipPath id="${id}-d"><rect x="200" width="200" height="${H}"/></clipPath></defs>
+    <g clip-path="url(#${id}-g)"><rect width="${W}" height="${H}" fill="#14170d"/><rect width="${W}" height="${H}" fill="url(#${id}-pollu)"/>
+      <g transform="translate(200 104)">${neb(id, true)}</g>${etoiles(id + 'g', 9, 70, H, ['#e8ffd0'])}
+      <rect width="${W}" height="${H}" filter="url(#${id}-grain)" opacity=".5"/><rect width="${W}" height="${H}" fill="url(#${id}-vig)"/>
+      <circle cx="70" cy="60" r="12" fill="none" stroke="#000" stroke-width="5" opacity=".25"/></g>
+    <g clip-path="url(#${id}-d)"><rect width="${W}" height="${H}" fill="#04050c"/>
+      <g transform="translate(200 104)">${neb(id, false)}</g>${etoiles(id + 'd', 9, 70)}</g>
+    <path d="M200 0V${H}" stroke="#ffd166" stroke-width="2"/><circle cx="200" cy="104" r="12" fill="#ffd166"/><path d="M195 104h10M197 100l-4 4 4 4M203 100l4 4-4 4" stroke="#1b1500" stroke-width="2" fill="none"/>
+    <g transform="translate(14 178)"><rect width="372" height="34" rx="8" fill="#000a"/>
+      <path d="M8 30 C 30 30 34 6 46 6 C 60 6 64 28 120 30 H364" stroke="#ff5a5a" stroke-width="1.5" fill="none" opacity=".8"/>
+      <path d="M8 30 C 60 30 90 10 140 8 C 190 8 220 26 364 29" stroke="#5a8cff" stroke-width="1.5" fill="none" opacity=".8"/>
+      <path d="M8 30 C 70 30 110 4 170 6 C 230 8 260 26 364 29" stroke="#4fd08a" stroke-width="1.5" fill="none" opacity=".8"/></g>
+    <g font-family="system-ui" font-weight="800" font-size="11" fill="#fff"><text x="12" y="20">BRUTE</text><text x="388" y="20" text-anchor="end">TRAITÉE</text></g>`);
+}
+
+// ---------------------------------------------------------------- Mode animateur
+
+function seance() {
+  const id = 'is';
+  return svg(`<defs>${defsCommuns(id, '#0a0c1c', '#151a3a')}
+      <linearGradient id="${id}-ecran" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2260"/><stop offset="1" stop-color="#0a0f33"/></linearGradient>
+      <linearGradient id="${id}-faisceau" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#cfe0ff" stop-opacity=".35"/><stop offset="1" stop-color="#cfe0ff" stop-opacity="0"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#${id}-ciel)"/>
+    <path d="M200 206 L92 30 H308z" fill="url(#${id}-faisceau)"/>
+    <rect x="86" y="18" width="228" height="128" rx="6" fill="url(#${id}-ecran)" stroke="#ffffff33"/>
+    
+    <text x="104" y="44" font-family="system-ui" font-size="9" font-weight="700" fill="#ffd166" letter-spacing="1.5">NIVEAU 2 · INSTRUMENT</text>
+    <text x="104" y="70" font-family="system-ui" font-size="20" font-weight="850" fill="#fff">Choisir son</text>
+    <text x="104" y="94" font-family="system-ui" font-size="20" font-weight="850" fill="#fff">grossissement</text>
+    <rect x="104" y="106" width="96" height="16" rx="5" fill="#135c3c" stroke="#5fd39a"/><text x="112" y="118" font-family="system-ui" font-size="10" font-weight="700" fill="#fff">B · 120 ×</text>
+    <rect x="206" y="106" width="90" height="16" rx="5" fill="#ffffff14"/><text x="214" y="118" font-family="system-ui" font-size="10" fill="#cfd6f5">A · 12 ×</text>
+    <circle cx="270" cy="62" r="16" fill="#ffd166" opacity=".9"/><circle cx="270" cy="62" r="24" fill="none" stroke="#ffd166" stroke-opacity=".3" stroke-width="2"/>
+    <rect x="96" y="136" width="208" height="4" rx="2" fill="#ffffff1a"/><rect x="96" y="136" width="120" height="4" rx="2" fill="#ffd166"/>
+    <g fill="#05060f">${[[40, 30], [84, 34], [128, 28], [172, 32], [228, 30], [272, 34], [316, 28], [360, 32]].map(([x, r]) => `<circle cx="${x}" cy="${206 - r * 0.6}" r="${r * 0.5}"/><ellipse cx="${x}" cy="${226}" rx="${r * 0.9}" ry="${r * 0.7}"/>`).join('')}</g>
+    <g transform="translate(200 206)"><rect x="-14" y="-6" width="28" height="12" rx="3" fill="#2a3670"/><circle r="3.5" fill="#cfe0ff"/></g>`);
+}
+
 export const ILLUSTRATIONS: Record<string, () => string> = {
   'carte.html': carte, 'quiz.html': quiz, 'compte.html': compte, 'meteores.html': meteores, 'aurores.html': aurores,
-  'cadrage.html': cadrage, 'formation.html': formation, 'polaire.html': polaire, 'lumiere.html': lumiere, 'chant.html': chant, 'echelle.html': echelle,
+  'cadrage.html': cadrage, 'formation.html': formation, 'polaire.html': polaire, 'atelier.html': atelier, 'traitement.html': traitement, 'seance.html': seance, 'lumiere.html': lumiere, 'chant.html': chant, 'echelle.html': echelle,
 };

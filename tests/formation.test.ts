@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   positionPolaire, texteHorloge, decalageAuPole, deriveMax, noteStation, echantillonnage, regle500, grossissement,
-  pupilleSortie, gainLumiere, pouvoirSeparateur, gainEmpilement, verdictEchantillonnage, champDeg,
+  pupilleSortie, gainLumiere, pouvoirSeparateur, gainEmpilement, verdictEchantillonnage, champDeg, zoneCritique, VIS_120, mtf, etirer, erreurCollimation,
 } from '../src/outils/formation-calc';
 import { NIVEAUX, TOUTES_LECONS } from '../src/outils/formation-data';
 
@@ -74,5 +74,23 @@ describe('parcours', () => {
       expect(l.quiz.length).toBeGreaterThanOrEqual(2);
       for (const q of l.quiz) expect(q.bonne).toBeLessThan(q.choix.length);
     }
+  });
+});
+
+describe('atelier et traitement', () => {
+  it('zone de mise au point critique', () => {
+    expect(zoneCritique(5)).toBeCloseTo(67.1, 1);
+    expect(zoneCritique(10)).toBeCloseTo(268.4, 1);
+  });
+  it('les trois vis à 120° s’annulent quand on les tourne toutes', () => {
+    const s = VIS_120.reduce((a, v) => ({ x: a.x + v.x, y: a.y + v.y }), { x: 0, y: 0 });
+    expect(Math.hypot(s.x, s.y)).toBeLessThan(1e-9);
+  });
+  it('courbe des tons moyens', () => {
+    expect(mtf(0.3, 0.5)).toBeCloseTo(0.3, 6);
+    expect(mtf(0.25, 0.25)).toBeCloseTo(0.5, 6);
+    expect(mtf(0.05, 0.1)).toBeGreaterThan(0.3);
+    expect(etirer(0.1, 0.1, 0.5, 1)).toBe(0);
+    expect(erreurCollimation({ x: 0, y: 0 }, { x: 0, y: 0 })).toBe(0);
   });
 });
