@@ -1,5 +1,6 @@
 // Page d'accueil des outils du club.
 import './commun'; // styles communs ; pas de barre de navigation sur le menu lui-même
+import { ILLUSTRATIONS } from './illustrations';
 
 
 const app = document.createElement('main');
@@ -8,7 +9,7 @@ document.body.append(app);
 const style = document.createElement('style');
 style.textContent = `
   .tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
-  .tuile { display: grid; grid-template-rows: 170px auto; border-radius: 18px; overflow: hidden; background: var(--fond2); border: 1px solid var(--bord); color: var(--texte); text-decoration: none; transition: transform .15s; }
+  .tuile { display: grid; grid-template-rows: 200px auto; border-radius: 18px; overflow: hidden; background: var(--fond2); border: 1px solid var(--bord); color: var(--texte); text-decoration: none; transition: transform .15s; }
   .tuile:hover { transform: translateY(-3px); border-color: #5a6ac0; }
   .tuile svg { width: 100%; height: 100%; display: block; }
   .tuile div { padding: 14px 16px 18px; }
@@ -44,4 +45,4 @@ const ORDRE = ['carte.html', 'quiz.html', 'compte.html', 'meteores.html', 'auror
 app.innerHTML = `
   <h1>Club Astro Littoral</h1>
   <p class="intro">Toutes les applis du club : préparer les soirées, animer les réunions et émerveiller les membres. Tout fonctionne dans le navigateur, sur ordinateur comme sur téléphone.</p>
-  <div class="tuiles">${ORDRE.map((u) => TUILES.find((t) => t[0] === u)!).map(([u, t, d, svg]) => `<a class="tuile" href="${u}">${svg}<div><b>${t}</b><span>${d}</span></div></a>`).join('')}</div>`;
+  <div class="tuiles">${ORDRE.map((u) => TUILES.find((t) => t[0] === u)!).map(([u, t, d, svg]) => `<a class="tuile" href="${u}">${ILLUSTRATIONS[u]?.() ?? svg}<div><b>${t}</b><span>${d}</span></div></a>`).join('')}</div>`;
