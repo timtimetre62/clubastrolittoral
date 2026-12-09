@@ -34,6 +34,8 @@ export interface EtatPlanete {
   angleSoleil: number; // angle de position (degrés, du nord vers l'est) de la direction du Soleil
   hauteur: number; anneaux: number | null; // inclinaison des anneaux de Saturne (degrés)
   satellites: Satellite[];
+  /** Angle de rotation de la planète sur elle-même (degrés), pour orienter sa carte. */
+  rotation: number;
 }
 
 /** Angle de position (degrés, nord → est) du point 2 vu depuis le point 1. */
@@ -77,7 +79,9 @@ export function etatPlanete(p: PlaneteDef, date: Date, lieu: Lieu): EtatPlanete 
       satellites.push({ nom, dx, dy, devant: e.dist < jEq.dist });
     }
   }
-  return { p, date, ra: eq.ra * 15, dec: eq.dec, diametre, distanceKm, magnitude, eclairee, angleSoleil, hauteur: hz.altitude, anneaux, satellites };
+  let rotation = 0;
+  if (p.corps !== A.Body.Sun && p.corps !== A.Body.Moon) { try { rotation = A.RotationAxis(p.corps, date).spin % 360; } catch { /* corps sans modèle de rotation */ } }
+  return { p, date, ra: eq.ra * 15, dec: eq.dec, diametre, distanceKm, magnitude, eclairee, angleSoleil, hauteur: hz.altitude, anneaux, satellites, rotation };
 }
 
 /**
