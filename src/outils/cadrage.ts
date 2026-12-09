@@ -2,7 +2,7 @@
 import { entete, esc, $, lire, ecrire } from './commun';
 import { chargerDso, titreDso, designation, NOMS_FAMILLES, type Dso } from '../dso';
 import { INSTRUMENTS_CLUB, CAMERAS_CLUB, SELECTION } from '../soiree';
-import { rendreAstre } from './planetes-rendu';
+import { rendreAstre, chargerCartes } from './planetes-rendu';
 import { champCapteur, verdictCadrage, avisEchantillonnage, melangeur } from './calculs';
 import { DEG } from '../astro';
 import { PLANETES, planeteParNom, etatPlanete, verdictPlanetaire, type EtatPlanete } from './planetes-calc';
@@ -57,13 +57,14 @@ app.innerHTML = `
   <div class="ligne" style="margin-bottom:8px">
     <label>Barlow <select id="barlow">${[1, 2, 2.5, 3, 4, 5].map((b) => `<option value="${b}" ${b === (r.barlow ?? 1) ? 'selected' : ''}>${b === 1 ? 'Sans' : `×${String(b).replace('.', ',')}`}</option>`).join('')}</select></label>
     <label id="bloc-date" hidden>Date d’observation <input type="datetime-local" id="date-obs" value="${localISO(ceSoir())}"></label>
+    <label id="bloc-rendu" hidden>Rendu <select id="rendu"><option value="net">Net, pour bien voir l’astre</option><option value="reel" ${lire<string>('cadrageRendu', 'net') === 'reel' ? 'selected' : ''}>Résolution réelle du matériel</option></select></label>
     <div class="planetes-rapides">${PLANETES.map((p) => `<button data-pl="${p.nom}">${p.nom}</button>`).join('')}</div>
   </div>
   <datalist id="liste-objets"></datalist>
   <p class="info-objet" id="info">Chargement du catalogue…</p>
   <div class="cases" id="cases"></div>
   <p class="note">Photos : relevé du ciel DSS2 en couleur (Digitized Sky Survey, plaques du Mont Palomar et de l’UK Schmidt), découpées à la taille exacte de chaque champ par le service hips2fits du CDS de Strasbourg, nord en haut, est à gauche.
-    Catalogue d’objets : catalogue du ciel profond de Stellarium (Messier, Caldwell, NGC, IC, Barnard, Sharpless…), près de 16 000 objets compilés d’après SIMBAD et NED. Sans connexion, l’objet est dessiné d’après sa taille et son orientation dans le catalogue.</p>`;
+    Catalogue d’objets : catalogue du ciel profond de Stellarium (Messier, Caldwell, NGC, IC, Barnard, Sharpless…), près de 16 000 objets compilés d’après SIMBAD et NED. Sans connexion, l’objet est dessiné d’après sa taille et son orientation dans le catalogue. Cartes des planètes : Solar System Scope (CC BY 4.0), d’après les missions de la NASA ; la position de la Grande Tache rouge est indicative.</p>`;
 $<HTMLSelectElement>('#camera').value = r.camera;
 
 let objets: Dso[] = [];
@@ -129,7 +130,7 @@ function dessiner(cv: HTMLCanvasElement, o: Dso, taille: number, lw: number, lh:
 function afficher() {
   const saisie = $<HTMLInputElement>('#objet').value.trim();
   const pl = planeteParNom(saisie);
-  $('#bloc-date').hidden = !pl;
+  $('#bloc-date').hidden = !pl; $('#bloc-rendu').hidden = !pl;
   if (pl) { afficherPlanete(pl.cle); return; }
   const i = parNom.get(saisie.toLowerCase());
   const camera = $<HTMLSelectElement>('#camera').value, red = $<HTMLInputElement>('#reducteur').checked, lune = $<HTMLInputElement>('#lune').checked;
@@ -184,6 +185,7 @@ const fmtMin = (m: number) => (m >= 60 ? `${(m / 60).toFixed(1).replace('.', ','
 
 $('#objet').addEventListener('change', afficher);
 ['#camera', '#reducteur', '#lune', '#photos', '#barlow', '#date-obs'].forEach((s) => $(s).addEventListener('change', afficher));
+$('#rendu').addEventListener('change', () => { ecrire('cadrageRendu', $<HTMLSelectElement>('#rendu').value); afficher(); });
 let attente = 0;
 window.addEventListener('resize', () => { clearTimeout(attente); attente = window.setTimeout(afficher, 200); });
 
@@ -238,19 +240,31 @@ function dessinerPlanete(cv: HTMLCanvasElement, e: EtatPlanete, lw: number, lh: 
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const pxChamp = W / lw / 60;
   const part = (e.diametre * pxChamp) / W;
-  if (part >= 0.2) { peindre(g, e, W, H, pxChamp, true); return; }
+  const reel = $<HTMLSelectElement>('#rendu').value === 'reel';
+  if (part >= 0.2) { peindre(g, e, W, H, pxChamp, true, reel); return; }
+  if (!reel) {
+    // Vue nette : la planète à 40 % de la largeur, calculée directement à la résolution de l'écran.
+    const zoomN = (lw * 60) / (e.diametre / 0.4);
+    peindre(g, e, W, H, (W * 0.4) / e.diametre, false, false);
+    etiquetteEtMedaillon(g, e, W, H, lw, zoomN, 'vue nette');
+    return;
+  }
   // Zoom : la planète occupe 40 % de la largeur, rendue aux pixels réels du capteur.
   const largeurArc = e.diametre / 0.4, zoom = (lw * 60) / largeurArc;
   const pw = Math.max(4, Math.round(largeurArc / echelle)), ph = Math.max(3, Math.round(pw * H / W));
   const oc = document.createElement('canvas'); oc.width = pw; oc.height = ph;
-  peindre(oc.getContext('2d')!, e, pw, ph, 1 / echelle, false);
+  peindre(oc.getContext('2d')!, e, pw, ph, 1 / echelle, false, true);
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(oc, 0, 0, W, H);
-  g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(6, 6, 150, 20);
-  g.fillStyle = '#ffd166'; g.font = '600 11px system-ui'; g.textAlign = 'left'; g.fillText(`Zoom ×${Math.round(zoom)} · résolution réelle`, 12, 20);
+  etiquetteEtMedaillon(g, e, W, H, lw, zoom, 'résolution réelle');
+}
+
+function etiquetteEtMedaillon(g: CanvasRenderingContext2D, e: EtatPlanete, W: number, H: number, lw: number, zoom: number, mode: string) {
+  g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(6, 6, 160, 20);
+  g.fillStyle = '#ffd166'; g.font = '600 11px system-ui'; g.textAlign = 'left'; g.fillText(`Zoom ×${Math.round(zoom)} · ${mode}`, 12, 20);
   // Médaillon : le champ complet du capteur
   const mw = Math.round(W * 0.32), mh = Math.round(mw * H / W), mx = W - mw - 6, my = H - mh - 6;
   g.save(); g.translate(mx, my); g.beginPath(); g.rect(0, 0, mw, mh); g.clip();
-  peindre(g, e, mw, mh, mw / lw / 60, false);
+  peindre(g, e, mw, mh, mw / lw / 60, false, false);
   g.strokeStyle = '#ffd166'; g.lineWidth = 1; const cw = mw / zoom;
   g.strokeRect(mw / 2 - cw / 2, mh / 2 - (cw * H / W) / 2, Math.max(2, cw), Math.max(2, cw * H / W));
   g.restore(); g.strokeStyle = '#ffffff66'; g.strokeRect(mx, my, mw, mh);
@@ -258,9 +272,9 @@ function dessinerPlanete(cv: HTMLCanvasElement, e: EtatPlanete, lw: number, lh: 
 
 /** Netteté typique d'une image planétaire empilée sur la Côte d’Opale (largeur à mi-hauteur, secondes d'arc). */
 const TURBULENCE = 0.8;
-const RAYON_MAX = 110;
+const RAYON_MAX = 140;
 
-function peindre(g: CanvasRenderingContext2D, e: EtatPlanete, W: number, H: number, px: number, etoiles: boolean) {
+function peindre(g: CanvasRenderingContext2D, e: EtatPlanete, W: number, H: number, px: number, etoiles: boolean, flouReel: boolean) {
   g.fillStyle = e.p.cle === 'soleil' ? '#000' : '#01020a'; g.fillRect(0, 0, W, H);
   const cx = W / 2, cy = H / 2, R = (e.diametre / 2) * px;
   const alea = melangeur(e.p.rayon);
@@ -283,13 +297,16 @@ function peindre(g: CanvasRenderingContext2D, e: EtatPlanete, W: number, H: numb
   }
   // Globe (et anneaux) rendus pixel par pixel, puis adoucis par la turbulence (environ 0,8″ après empilement des meilleures images).
   const th = e.angleSoleil * DEG;
-  // Calcul plafonné à 110 pixels de rayon (la Lune ou le Soleil plein champ figeaient la page), puis agrandi en douceur.
-  const Rcalc = Math.min(R, RAYON_MAX), k = R / Rcalc;
-  const sprite = rendreAstre({ cle: e.p.cle, aplati: e.p.aplati, inclinaison: e.anneaux ?? 0, eclairee: e.eclairee, dirSoleil: Math.atan2(-Math.cos(th), -Math.sin(th)) }, Rcalc);
+  // Calcul plafonné à 140 pixels de rayon (la Lune ou le Soleil plein champ figeaient la page), puis agrandi en douceur.
+  const dprG = Math.abs(g.getTransform().a) || 1, Rcalc = Math.min(R * dprG, RAYON_MAX), k = R / Rcalc;
+  const sprite = rendreAstre({ cle: e.p.cle, aplati: e.p.aplati, inclinaison: e.anneaux ?? 0, eclairee: e.eclairee, dirSoleil: Math.atan2(-Math.cos(th), -Math.sin(th)), rotation: -e.rotation }, Rcalc);
   const flou = (TURBULENCE / 2.355) * px;
-  if (flou > 0.35) g.filter = `blur(${flou.toFixed(2)}px)`;
+  if (flouReel && flou > 0.35) g.filter = `blur(${flou.toFixed(2)}px)`;
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.drawImage(sprite, cx - (sprite.width * k) / 2, cy - (sprite.height * k) / 2, sprite.width * k, sprite.height * k);
   g.filter = 'none';
   if (e.p.cle === 'soleil') { g.strokeStyle = 'rgba(255,200,120,.25)'; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, R + 3, 0, 7); g.stroke(); }
 }
+
+// Cartes photographiques des planètes : dès qu'elles sont chargées, on redessine si une planète est affichée.
+chargerCartes(new URL('planetes/', document.baseURI).href).then((ok) => { if (ok && planeteParNom($<HTMLInputElement>('#objet').value)) afficher(); });

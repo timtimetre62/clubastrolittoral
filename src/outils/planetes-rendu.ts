@@ -41,6 +41,42 @@ function profil(table: [number, RGB][], lat: number): RGB {
   return table[table.length - 1][1];
 }
 
+// ---------------------------------------------------------------- Cartes photographiques
+
+/** Cartes équirectangulaires (Solar System Scope, CC BY 4.0, d'après les missions de la NASA). */
+interface Carte { w: number; h: number; d: Uint8ClampedArray }
+const CARTES = new Map<string, Carte>();
+let anneauCarte: Carte | null = null;
+const FICHIERS: Record<string, string> = { jupiter: 'jupiter.jpg', saturne: 'saturne.jpg', mars: 'mars.jpg', lune: 'lune.jpg', mercure: 'mercure.jpg', uranus: 'uranus.jpg', neptune: 'neptune.jpg', soleil: 'soleil.jpg' };
+
+async function lireImage(url: string): Promise<Carte> {
+  const im = new Image(); im.src = url; await im.decode();
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, 0, 0);
+  return { w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data };
+}
+
+/** Charge les cartes une fois ; le rendu reste procédural tant qu'elles ne sont pas là (ou hors connexion). */
+export async function chargerCartes(base: string): Promise<boolean> {
+  const res = await Promise.allSettled([
+    ...Object.entries(FICHIERS).map(async ([cle, f]) => CARTES.set(cle, await lireImage(base + f))),
+    lireImage(base + 'anneaux-saturne.png').then((c) => { anneauCarte = c; }),
+  ]);
+  cache.clear();
+  return res.some((r) => r.status === 'fulfilled');
+}
+
+function echantillon(c: Carte, u: number, v: number): [number, number, number, number] {
+  const x = (((u % 1) + 1) % 1) * c.w - 0.5, y = Math.min(c.h - 1, Math.max(0, v * c.h - 0.5));
+  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+  const out: [number, number, number, number] = [0, 0, 0, 0];
+  for (const [dx, dy, wgt] of [[0, 0, (1 - fx) * (1 - fy)], [1, 0, fx * (1 - fy)], [0, 1, (1 - fx) * fy], [1, 1, fx * fy]]) {
+    const xi = (x0 + dx + c.w) % c.w, yi = Math.min(c.h - 1, y0 + dy), o = (yi * c.w + xi) * 4;
+    for (let k = 0; k < 4; k++) out[k] += c.d[o + k] * wgt;
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- Surfaces
 
 // Bandes de Jupiter (latitude en degrés, du nord au sud) : zones claires et bandes sombres.
@@ -65,7 +101,12 @@ const MERS: [number, number, number][] = [
   [33, -16, 16], [28, 17, 9], [8, 31, 11], [17, 59, 6], [-8, 51, 9], [-21, -17, 10], [18, -50, 22], [-5, -35, 10], [56, 0, 20], [-15, 35, 6], [-24, -39, 6], [2, -20, 5],
 ];
 
-function surface(cle: string, lat: number, lon: number, n: [number, number, number]): RGB {
+function surface(cle: string, lat: number, lon: number, n: [number, number, number], rotation = 0): RGB {
+  const carte = CARTES.get(cle);
+  if (carte) {
+    const e = echantillon(carte, (lon + rotation + 180) / 360, (90 - lat) / 180);
+    return [e[0], e[1], e[2]];
+  }
   const [x, y, z] = n;
   switch (cle) {
     case 'jupiter': {
@@ -154,6 +195,12 @@ const ASSOMBRISSEMENT: Record<string, number> = { jupiter: 0.55, saturne: 0.55, 
 /** Opacité et couleur de l'anneau à une distance r (en rayons équatoriaux). */
 function anneau(r: number): [number, RGB] | null {
   if (r < 1.24 || r > 2.27) return null;
+  if (anneauCarte) {
+    // La bande va du bord intérieur de l'anneau C (1,24 R) au bord extérieur de l'anneau A (2,27 R).
+    const u = 60 / 1024 + ((r - 1.24) / 1.03) * (912 / 1024);
+    const e = echantillon(anneauCarte, u, 0.5), a = e[3] / 255, l = (e[0] + e[1] + e[2]) / 3 / 120;
+    return [a, [Math.min(255, 228 * l), Math.min(255, 212 * l), Math.min(255, 178 * l)]];
+  }
   if (r < 1.53) return [0.04 + 0.08 * (r - 1.24) / 0.29, [170, 158, 136]]; // anneau C, ténu
   if (r < 1.95) return [0.82 + 0.16 * Math.sin(((r - 1.53) / 0.42) * Math.PI), [236, 222, 188]]; // anneau B, le plus brillant
   if (r < 2.03) return [0.06, [90, 84, 74]]; // division de Cassini
@@ -169,6 +216,8 @@ export interface ParamRendu {
   eclairee: number;
   /** Direction du Soleil dans l'image, en radians (0 = vers la droite, sens horaire à l'écran). */
   dirSoleil: number;
+  /** Rotation de la planète sur elle-même (degrés), pour faire défiler les détails avec l'heure. */
+  rotation?: number;
 }
 
 const cache = new Map<string, HTMLCanvasElement>();
@@ -176,7 +225,7 @@ const cache = new Map<string, HTMLCanvasElement>();
 /** Image de l'astre (et de ses anneaux) pour un rayon équatorial R en pixels. */
 export function rendreAstre(p: ParamRendu, R: number): HTMLCanvasElement {
   const Rr = Math.max(2, Math.round(R * 4) / 4);
-  const cle = `${p.cle}|${Rr}|${p.inclinaison.toFixed(1)}|${p.eclairee.toFixed(3)}|${p.dirSoleil.toFixed(2)}`;
+  const cle = `${p.cle}|${CARTES.has(p.cle) ? 'c' : 'p'}|${Math.round(p.rotation ?? 0)}|${Rr}|${p.inclinaison.toFixed(1)}|${p.eclairee.toFixed(3)}|${p.dirSoleil.toFixed(2)}`;
   const deja = cache.get(cle);
   if (deja) return deja;
   if (cache.size > 40) cache.clear();
@@ -208,12 +257,12 @@ export function rendreAstre(p: ParamRendu, R: number): HTMLCanvasElement {
         zG = z;
         const by = yy * cB + z * sB, bz = -yy * sB + z * cB;
         const lat = Math.asin(Math.max(-1, Math.min(1, by))) / DEG, lon = Math.atan2(x, bz) / DEG;
-        let c = surface(p.cle, lat, lon, [x, by, bz]);
+        let c = surface(p.cle, lat, lon, [x, by, bz], p.rotation ?? 0);
         const mu = z, ld = 1 - u * (1 - Math.sqrt(mu));
         const ns = x * S[0] + yy * S[1] + z * S[2];
         let lum = ld * lisse(-0.02, 0.06, ns);
-        if (p.cle === 'mars') c = mix(c, [236, 226, 236], (1 - mu) ** 3 * 0.5); // brume au limbe
-        if (p.cle === 'soleil') c = mix(c, [255, 150, 60], (1 - mu) ** 1.5 * 0.6);
+        if (p.cle === 'mars') c = mix(c, [236, 226, 236], (1 - mu) ** 3 * 0.4); // brume au limbe
+        if (p.cle === 'soleil' && !CARTES.has('soleil')) c = mix(c, [255, 150, 60], (1 - mu) ** 1.5 * 0.6);
         // Ombre des anneaux sur le globe
         if (p.cle === 'saturne') {
           const sy = S[1] * cB + S[2] * sB;
