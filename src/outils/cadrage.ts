@@ -50,7 +50,7 @@ app.innerHTML = `
   <p class="info-objet" id="info">Chargement du catalogue…</p>
   <div class="cases" id="cases"></div>
   <p class="note">Photos : relevé du ciel DSS2 en couleur (Digitized Sky Survey, plaques du Mont Palomar et de l’UK Schmidt), découpées à la taille exacte de chaque champ par le service hips2fits du CDS de Strasbourg, nord en haut, est à gauche.
-    Catalogue d’objets : OpenNGC (NGC, IC, Messier, Caldwell, Barnard…), près de 16 000 objets. Sans connexion, l’objet est dessiné d’après sa taille et son orientation dans le catalogue.</p>`;
+    Catalogue d’objets : catalogue du ciel profond de Stellarium (Messier, Caldwell, NGC, IC, Barnard, Sharpless…), près de 16 000 objets compilés d’après SIMBAD et NED. Sans connexion, l’objet est dessiné d’après sa taille et son orientation dans le catalogue.</p>`;
 $<HTMLSelectElement>('#camera').value = r.camera;
 
 let objets: Dso[] = [];
