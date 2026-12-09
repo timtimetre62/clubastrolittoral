@@ -167,3 +167,32 @@ describe('aurores', () => {
     expect(probaOvation([[2, 55, 12], [2, 70, 80], [100, 56, 90]], 50.75, 1.7)).toBe(12);
   });
 });
+
+import { PLANETES, planeteParNom, etatPlanete, verdictPlanetaire, anglePosition } from '../src/outils/planetes-calc';
+
+describe('planètes dans le cadrage', () => {
+  it('reconnaît les noms tapés, avec ou sans accent', () => {
+    expect(planeteParNom('Vénus')?.cle).toBe('venus');
+    expect(planeteParNom('venus')?.cle).toBe('venus');
+    expect(planeteParNom('la Lune')?.cle).toBe('lune');
+    expect(planeteParNom('M 42')).toBeUndefined();
+  });
+  it('donne les bonnes tailles apparentes', () => {
+    const d = new Date('2026-01-10T22:00:00Z'); // Jupiter à l'opposition le 10 janvier 2026
+    const j = etatPlanete(PLANETES.find((p) => p.cle === 'jupiter')!, d, LIEU_CLUB);
+    expect(j.diametre).toBeGreaterThan(45); expect(j.diametre).toBeLessThan(48);
+    expect(j.satellites).toHaveLength(4);
+    expect(Math.max(...j.satellites.map((s) => Math.abs(s.dx)))).toBeLessThan(1000); // Callisto à moins de ~10′
+    const l = etatPlanete(PLANETES.find((p) => p.cle === 'lune')!, d, LIEU_CLUB);
+    expect(l.diametre / 60).toBeGreaterThan(29); expect(l.diametre / 60).toBeLessThan(34);
+    const s = etatPlanete(PLANETES.find((p) => p.cle === 'saturne')!, d, LIEU_CLUB);
+    expect(s.anneaux).not.toBeNull();
+  });
+  it('conseille la bonne Barlow', () => {
+    // 200/800 (F/D 4) avec une caméra à pixels de 2,9 µm : F/D idéal 14,5, soit une Barlow ×3,5 environ
+    const v = verdictPlanetaire(800, 200, 2.9, 0.05);
+    expect(v.classe).toBe('petit'); expect(v.barlow).toBe(3.5);
+    expect(verdictPlanetaire(800 * 3.5, 200, 2.9, 0.1).classe).toBe('bon');
+    expect(anglePosition(0, 0, 0, 1)).toBeCloseTo(0); expect(anglePosition(0, 0, 1, 0)).toBeCloseTo(90);
+  });
+});
