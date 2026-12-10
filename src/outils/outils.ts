@@ -22,6 +22,7 @@ const TUILES: [string, string, string, string][] = [
   ['atelier.html', 'Atelier des réglages', 'Collimater un Newton et faire la mise au point au masque de Bahtinov, sans risquer le matériel ni attendre la nuit.', 'Se former'],
   ['traitement.html', 'Labo de traitement', 'D’une brute presque noire à l’image finale : calibration, empilement, gradient, étirement et couleurs, étape par étape.', 'Se former'],
   ['seance.html', 'Mode animateur', 'Composez une séance avec les leçons du parcours et projetez-la au local, questions à la salle et mode nuit compris.', 'Animer'],
+  ['labo.html', 'Labo astrophoto', 'Vos propres poses (FITS, RAW, TIFF, JPEG) calibrées, triées, alignées et empilées dans le navigateur, puis révélées : gradient, couleurs, étirement.', 'Astrophoto'],
   ['cadrage.html', 'Simulateur de cadrage', 'Un objet, tous les télescopes et caméras du club : voyez lequel cadre le mieux avant la soirée.', 'Astrophoto'],
   ['lumiere.html', 'Le voyage de la lumière', 'Entrez votre date de naissance : quelle étoile vous envoie ce soir une lumière partie ce jour-là ?', 'Émerveiller'],
   ['chant.html', 'Le ciel qui chante', 'Les étoiles d’une constellation transformées en musique : la hauteur, l’éclat et la couleur deviennent des notes.', 'Émerveiller'],

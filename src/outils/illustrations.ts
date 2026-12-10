@@ -1,4 +1,5 @@
 // Illustrations des tuiles du menu : scènes SVG dessinées à la main (400 × 220), sans image externe.
+import { laboReel } from '../labo/illustration';
 
 const W = 400, H = 220;
 
@@ -373,5 +374,5 @@ function seance() {
 
 export const ILLUSTRATIONS: Record<string, () => string> = {
   'carte.html': carte, 'quiz.html': quiz, 'compte.html': compte, 'meteores.html': meteores, 'aurores.html': aurores,
-  'cadrage.html': cadrage, 'formation.html': formation, 'polaire.html': polaire, 'atelier.html': atelier, 'traitement.html': traitement, 'seance.html': seance, 'lumiere.html': lumiere, 'chant.html': chant, 'echelle.html': echelle,
+  'cadrage.html': cadrage, 'formation.html': formation, 'polaire.html': polaire, 'atelier.html': atelier, 'traitement.html': traitement, 'labo.html': laboReel, 'seance.html': seance, 'lumiere.html': lumiere, 'chant.html': chant, 'echelle.html': echelle,
 };
