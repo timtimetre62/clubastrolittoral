@@ -313,7 +313,7 @@ function podium() {
   app.className = 'ecran podium';
   app.innerHTML = `
     <h1>Bravo à tous !</h1>
-    <div class="marches">${marche(c[1], 2)}${marche(c[0], 1)}${marche(c[2], 3)}</div>
+    <div class="marches" style="--n:${Math.min(3, Math.max(1, c.length))}">${c[1] ? marche(c[1], 2) : ''}${marche(c[0], 1)}${c[2] ? marche(c[2], 3) : ''}</div>
     ${c.length > 3 ? `<ol class="suite" start="4">${c.slice(3, 10).map((j) => `<li>${esc(j.nom)} <b>${j.score}</b> <small>${j.justes}/${h.questions.length}</small></li>`).join('')}</ol>` : ''}
     <footer class="pied-q"><button id="b-profils">Profils des membres</button><button id="b-accueil">Terminer</button><button class="principal" id="b-rejouer">Nouvelle partie</button></footer>`;
   $('#b-profils').addEventListener('click', () => ecranProfils(true));
@@ -403,7 +403,9 @@ function jouer(code: string, nom: string) {
         break;
     }
   }, (etat) => {
+    app.querySelector('.bandeau')?.remove();
     if (etat === 'coupe') app.insertAdjacentHTML('afterbegin', '<p class="bandeau">Connexion perdue, reconnexion…</p>');
+    if (etat === 'lent') app.insertAdjacentHTML('afterbegin', '<p class="bandeau">La connexion tarde… Vérifiez que le téléphone a bien internet (Wi-Fi ou 4G).</p>');
     if (etat === 'introuvable') ecran('attente', `<main class="centre"><p class="gros">Partie ${esc(code)} introuvable.</p><p>Vérifiez le code affiché à l’écran.</p><button id="b-retour">Retour</button></main>`), $('#b-retour').addEventListener('click', () => { recommencer(); });
   }, { t: 'join', nom, jeton });
 }

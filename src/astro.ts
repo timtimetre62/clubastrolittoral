@@ -190,16 +190,22 @@ export function nomPhaseLune(angle: number): string {
 }
 
 /**
- * Les repères de la nuit qui suit `date` (à partir du midi local précédent,
- * pour que « ce soir » reste valable après minuit).
+ * Les repères de la nuit en cours ou à venir à `date` : après minuit on reste
+ * sur la nuit commencée la veille, mais dès le lever du Soleil on passe à la
+ * nuit suivante (le matin, « Ce soir » parle bien de ce soir).
  */
 export function nuit(date: Date, lieu: Lieu): Nuit {
-  const obs = observateur(lieu);
-  // Midi solaire local approximatif
+  // Midi solaire local approximatif, avant `date`
   const midi = new Date(date);
-  const decalageH = lieu.lon / 15;
-  midi.setUTCHours(12 - decalageH, 0, 0, 0);
+  midi.setUTCHours(12 - lieu.lon / 15, 0, 0, 0);
   if (midi.getTime() > date.getTime()) midi.setTime(midi.getTime() - 86400e3);
+  const n = nuitApres(midi, date, lieu);
+  if (n.leverSoleil && n.leverSoleil.getTime() <= date.getTime()) return nuitApres(new Date(midi.getTime() + 86400e3), date, lieu);
+  return n;
+}
+
+function nuitApres(midi: Date, date: Date, lieu: Lieu): Nuit {
+  const obs = observateur(lieu);
   const S = A.Body.Sun;
   const t = (x: A.AstroTime | null) => x?.date ?? null;
   const coucherSoleil = t(A.SearchRiseSet(S, obs, -1, midi, 1));

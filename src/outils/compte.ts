@@ -16,6 +16,7 @@ style.textContent = `
   .carte-ev.grand { background: radial-gradient(circle at 85% 20%, #3b4fb8 0, #141d4a 45%, #0a1030 100%); }
   .carte-ev.iss { background: radial-gradient(circle at 80% 15%, #1f6f6a 0, #0d2b37 55%, #081723 100%); }
   .carte-ev svg.deco { position: absolute; right: -10px; top: -10px; width: 55%; max-width: 260px; opacity: .9; }
+  .carte-ev > :not(svg) { position: relative; text-shadow: 0 1px 8px #000a; } /* le texte passe devant le dessin */
   .carte-ev .quoi { font-size: 15px; color: var(--doux); }
   .carte-ev h2 { font-size: clamp(24px, 3.4vw, 38px); line-height: 1.1; margin: 0; max-width: 18ch; }
   .chrono-ev { font-size: clamp(30px, 5vw, 56px); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--accent); white-space: nowrap; }
@@ -31,7 +32,7 @@ style.textContent = `
   .pastille { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
   .t-eclipse { background: #ff8a5c; } .t-etoiles-filantes { background: #ffd166; } .t-planete { background: #7fb2ff; } .t-lune { background: #e6e6f0; } .t-saison { background: #5fd39a; } .t-iss { background: #5fe3d9; }
   .iss-table td, .iss-table th { white-space: nowrap; }
-  @media (max-width: 760px) { .heros { grid-template-columns: minmax(0, 1fr); } .liste-ev li { grid-template-columns: minmax(0, 1fr); gap: 2px; } }`;
+  @media (max-width: 760px) { .heros { grid-template-columns: minmax(0, 1fr); } .carte-ev svg.deco { width: 42%; opacity: .5; } .liste-ev li { grid-template-columns: minmax(0, 1fr); gap: 2px; } }`;
 document.head.append(style);
 
 const DECO: Record<string, string> = {

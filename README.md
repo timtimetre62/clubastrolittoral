@@ -130,6 +130,35 @@ le planificateur de soirée sont sur `carte.html` ; l'ancienne adresse
   membre envoie sa fiche (fichier JSON) à l'animateur, qui renvoie un « pack du
   club » à importer par tous. Photos réduites à 1600 px et gardées dans IndexedDB.
 
+- **Labo astrophoto** (`labo.html`) : les membres traitent leurs propres images,
+  entièrement dans le navigateur (rien n'est envoyé sur Internet).
+  - Formats : FITS (8, 16, 32 bits, flottants, mono, Bayer ou RVB ; en-têtes
+    NINA, ASIAIR, SharpCap…), RAW d'appareils photo (CR2, CR3, NEF, ARW, DNG,
+    RAF… via LibRaw en WebAssembly, chargé seulement si besoin), TIFF 8/16/32
+    bits, JPEG, PNG. Glisser-déposer de dossiers entiers, type de pose reconnu
+    dans l'en-tête ou le nom du fichier.
+  - Calibration : masters d'offsets, darks, flats et dark-flats (empilés avec
+    rejet), carte des pixels chauds, correction cosmétique, dématriçage
+    bilinéaire ou super-pixel.
+  - Analyse : détection des étoiles, FWHM, rondeur, transparence, fond de ciel ;
+    les images floues, voilées ou qui filent sont écartées (modifiable), la
+    meilleure sert de référence.
+  - Alignement par triangles d'étoiles (rotation quelconque, retournement au
+    méridien compris), transformation affine, ré-échantillonnage bicubique.
+  - Empilement : moyenne, médiane, rejet sigma, sigma winsorisé, percentile ;
+    normalisation et pondération par le rapport signal sur bruit ; carte des
+    rejets (satellites). Calcul par bandes, images compactées sur 16 bits et
+    stockées sur le disque privé du navigateur (OPFS) quand elles ne tiennent
+    pas en mémoire : un capteur APS-C de 26 Mpx passe.
+  - Retouche en direct : retrait du gradient (modèle polynomial avec rejet des
+    zones d'objet), fond neutre, calibration des couleurs sur les étoiles,
+    retrait du vert, étirement automatique ou manuel avec protection des
+    étoiles, saturation, bruit coloré, lissage du fond, netteté, loupe 100 %.
+  - Export : PNG, JPEG, TIFF 16 bits, FITS 32 bits linéaire (pour Siril ou
+    PixInsight), masters en FITS, fiche de l'image à copier.
+  - Images d'exemple générées sur place (dérive, méridien, satellite, image
+    floue, voile nuageux) pour découvrir l'outil sans ses propres fichiers.
+
 Les distances d'étoiles (`public/outils/etoiles.json`) viennent du catalogue
 [HYG v4.1](https://github.com/astronexus/HYG-Database) (licence CC BY-SA 4.0) ;
 pour les régénérer : `node scripts/build-etoiles-distances.mjs hygdata_v41.csv`.
@@ -166,5 +195,7 @@ GitHub Pages.
 - Voie lactée et images du zoom profond : relevés servis par
   [hips2fits](https://alasky.cds.unistra.fr/hips-image-services/hips2fits) (CDS, Strasbourg) :
   panorama d’Axel Mellinger, DSS2, Pan-STARRS1, Finkbeiner, AllWISE, Gaia DR3.
+- Décodage RAW : [LibRaw](https://www.libraw.org) (LGPL 2.1 / CDDL 1.0) via
+  [libraw-wasm](https://github.com/ybouane/LibRaw-Wasm) (licence ISC).
 - Calculs : [astronomy-engine](https://github.com/cosinekitty/astronomy)
   (licence MIT, © Don Cross).

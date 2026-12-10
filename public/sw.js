@@ -1,7 +1,7 @@
 // Service worker : l'appli reste utilisable hors connexion sur le terrain.
 // Stratégie « réseau d'abord, cache en secours » pour la page, « cache d'abord »
 // pour le reste (scripts, données du ciel, icônes), mis à jour en arrière-plan.
-const CACHE = 'ciel-v5';
+const CACHE = 'ciel-v6';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
