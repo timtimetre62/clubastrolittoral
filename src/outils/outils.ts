@@ -254,7 +254,10 @@ function dessinerCiel(t: number) {
 }
 
 initCiel();
-addEventListener('resize', initCiel);
+// Sur téléphone, la barre d'adresse qui apparaît au défilement déclenche « resize » :
+// on ne recalcule le ciel (coûteux) que si la largeur change vraiment (rotation, fenêtre).
+let largeurCiel = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== largeurCiel) { largeurCiel = innerWidth; initCiel(); } });
 addEventListener('pointermove', (e) => { cibleX = e.clientX / innerWidth - 0.5; cibleY = e.clientY / innerHeight - 0.5; });
 const boucle = (t: number) => { if (!document.hidden) dessinerCiel(t); if (mouvement) requestAnimationFrame(boucle); };
 requestAnimationFrame(boucle);

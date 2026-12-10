@@ -187,7 +187,10 @@ $('#objet').addEventListener('change', afficher);
 ['#camera', '#reducteur', '#lune', '#photos', '#barlow', '#date-obs'].forEach((s) => $(s).addEventListener('change', afficher));
 $('#rendu').addEventListener('change', () => { ecrire('cadrageRendu', $<HTMLSelectElement>('#rendu').value); afficher(); });
 let attente = 0;
-window.addEventListener('resize', () => { clearTimeout(attente); attente = window.setTimeout(afficher, 200); });
+// Seule la largeur compte : sur téléphone, la barre d'adresse change la hauteur à chaque défilement
+// et redessiner rechargerait toutes les photos.
+let largeur = innerWidth;
+window.addEventListener('resize', () => { if (innerWidth === largeur) return; largeur = innerWidth; clearTimeout(attente); attente = window.setTimeout(afficher, 200); });
 
 document.querySelectorAll<HTMLElement>('[data-pl]').forEach((b) => b.addEventListener('click', () => { $<HTMLInputElement>('#objet').value = b.dataset.pl!; afficher(); }));
 
