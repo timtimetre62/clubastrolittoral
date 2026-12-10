@@ -33,7 +33,7 @@ const GREC: Record<string, string> = {
 };
 
 /** Noms français des étoiles les plus connues (le catalogue est en anglais). */
-const NOMS_FR: Record<string, string> = {
+export const NOMS_FR: Record<string, string> = {
   Polaris: 'Étoile Polaire', Vega: 'Véga', Betelgeuse: 'Bételgeuse', Rigel: 'Rigel', Sirius: 'Sirius', Procyon: 'Procyon',
   Aldebaran: 'Aldébaran', Altair: 'Altaïr', Deneb: 'Deneb', Arcturus: 'Arcturus', Capella: 'Capella', Spica: 'Épi (Spica)',
   Antares: 'Antarès', Regulus: 'Régulus', Pollux: 'Pollux', Castor: 'Castor', Fomalhaut: 'Fomalhaut', Bellatrix: 'Bellatrix',
@@ -91,7 +91,7 @@ export function couleurCI(ci: number): [number, number, number] {
 // ---------------------------------------------------------------- En-tête commun
 
 const OUTILS: [string, string][] = [
-  ['formation.html', 'Formation'], ['carte.html', 'Carte du ciel'], ['polaire.html', 'Mise en station'], ['atelier.html', 'Atelier'], ['traitement.html', 'Labo de traitement'], ['seance.html', 'Mode animateur'], ['cadrage.html', 'Cadrage'], ['lumiere.html', 'Voyage de la lumière'],
+  ['planetarium.html', 'Planétarium 3D'], ['formation.html', 'Formation'], ['carte.html', 'Carte du ciel'], ['polaire.html', 'Mise en station'], ['atelier.html', 'Atelier'], ['traitement.html', 'Labo de traitement'], ['seance.html', 'Mode animateur'], ['cadrage.html', 'Cadrage'], ['lumiere.html', 'Voyage de la lumière'],
   ['chant.html', 'Le ciel qui chante'], ['echelle.html', 'Système solaire à l’échelle'], ['compte.html', 'Rendez-vous du ciel'],
   ['meteores.html', 'Étoiles filantes'], ['aurores.html', 'Aurores'],
 ];
