@@ -45,6 +45,18 @@ describe('la nuit', () => {
   });
 });
 
+describe('« ce soir »', () => {
+  const lieuClub = { lat: 50.75, lon: 1.7, alt: 50 };
+  it('le matin, parle de la nuit qui vient et non de celle qui est finie', () => {
+    const n = nuit(new Date('2026-12-10T09:30:00Z'), lieuClub); // 10 h 30 à Paris, Soleil levé
+    expect(n.coucherSoleil!.toISOString().slice(0, 10)).toBe('2026-12-10');
+  });
+  it('après minuit, reste sur la nuit commencée la veille', () => {
+    const n = nuit(new Date('2026-12-10T01:00:00Z'), lieuClub);
+    expect(n.coucherSoleil!.toISOString().slice(0, 10)).toBe('2026-12-09');
+  });
+});
+
 describe('divers', () => {
   it('trouve la bonne constellation', () => {
     expect(constellationDe(83.82, -5.39)).toBe('Ori'); // M42

@@ -96,7 +96,8 @@ export function evenementsCiel(lieu: Lieu, debut: Date, jours: number): Evenemen
       if (dans(t.date)) res.push({ date: t.date, type: 'saison', importance: 1, titre: nom, detail: nom.startsWith('Solstice d’hiver') ? 'La plus longue nuit de l’année.' : nom.startsWith('Solstice d’été') ? 'La nuit la plus courte : pas de vraie nuit noire chez nous.' : 'Jour et nuit de même durée.' });
     }
     for (const [nom, mois, jour, thz, radiant] of ESSAIMS) {
-      const d = new Date(Date.UTC(an, mois - 1, jour, 23));
+      // Le soir du maximum, vers 22 h en France (23 h UTC tombait déjà le lendemain à Paris).
+      const d = new Date(Date.UTC(an, mois - 1, jour, 21));
       if (!dans(d)) continue;
       const lune = A.Illumination(A.Body.Moon, d).phase_fraction;
       res.push({
