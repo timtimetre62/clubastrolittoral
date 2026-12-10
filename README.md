@@ -86,6 +86,16 @@ le planificateur de soirée sont sur `carte.html` ; l'ancienne adresse
 `outils.html` renvoie vers le menu.
 
 
+- **Planétarium 3D** (`planetarium.html`) : le ciel en temps réel depuis le
+  terrain du club, en WebGL (three.js). 41 000 étoiles colorées qui scintillent
+  près de l’horizon, Voie lactée (panorama d’Axel Mellinger), constellations,
+  ciel du jour et du crépuscule, Lune et planètes en 3D avec leurs phases et les
+  anneaux de Saturne, paysage du Boulonnais et lueur de Boulogne. Zoom continu
+  jusqu’aux vraies images du ciel (DSS2, Pan-STARRS, H-alpha, infrarouge WISE,
+  Gaia, via hips2fits du CDS), fiche de chaque astre, recherche, voyage dans le
+  temps, visite guidée commentée, mode projection, mode nuit rouge et « pointer
+  le ciel » avec le téléphone. Adresse partageable :
+  `planetarium.html?objet=M 31&date=2026-12-24T22:00&projection`.
 - **Rendez-vous du ciel** (`compte.html`) : compte à rebours du prochain grand
   événement (éclipses visibles d'ici, étoiles filantes avec la gêne de la Lune,
   oppositions, élongations, pleines et nouvelles Lunes, saisons) et passages
@@ -144,5 +154,9 @@ GitHub Pages.
 - Ciel profond : catalogue DSO de [Stellarium](https://github.com/Stellarium/stellarium)
   (licence GPL-2.0-or-later), compilé d'après SIMBAD, NED et les catalogues
   d'origine. Il est téléchargé au moment de la construction (`npm run data`).
+- Rendu 3D : [three.js](https://threejs.org) (licence MIT).
+- Voie lactée et images du zoom profond : relevés servis par
+  [hips2fits](https://alasky.cds.unistra.fr/hips-image-services/hips2fits) (CDS, Strasbourg) :
+  panorama d’Axel Mellinger, DSS2, Pan-STARRS1, Finkbeiner, AllWISE, Gaia DR3.
 - Calculs : [astronomy-engine](https://github.com/cosinekitty/astronomy)
   (licence MIT, © Don Cross).

@@ -371,7 +371,40 @@ function seance() {
     <g transform="translate(200 206)"><rect x="-14" y="-6" width="28" height="12" rx="3" fill="#2a3670"/><circle r="3.5" fill="#cfe0ff"/></g>`);
 }
 
+// ---------------------------------------------------------------- Planétarium 3D
+
+function planetarium() {
+  const id = 'ipl';
+  // La voûte vue depuis le terrain, constellations et Voie lactée, et une loupe qui plonge sur une galaxie.
+  const r = alea(77);
+  let galaxie = '';
+  for (let i = 0; i < 260; i++) {
+    const t = r() * 7, bras = i % 2 ? Math.PI : 0, d = 3 + t * 6.5 + r() * 5;
+    const a = t * 0.9 + bras + (r() - 0.5) * 0.5;
+    galaxie += `<circle cx="${(Math.cos(a) * d).toFixed(1)}" cy="${(Math.sin(a) * d * 0.55).toFixed(1)}" r="${(0.5 + r() * 1.1).toFixed(2)}" fill="${r() > 0.7 ? '#ffc6e0' : '#cfe0ff'}" opacity="${(0.35 + r() * 0.5).toFixed(2)}"/>`;
+  }
+  return svg(`<defs>${defsCommuns(id, '#02030c', '#14205a')}
+      <radialGradient id="${id}-voie" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e9dcff" stop-opacity=".5"/><stop offset="1" stop-color="#e9dcff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}-coeur"><stop offset="0" stop-color="#fff6dd"/><stop offset=".35" stop-color="#ffd9a0" stop-opacity=".8"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient>
+      <clipPath id="${id}-loupe"><circle cx="300" cy="78" r="50"/></clipPath>
+      <linearGradient id="${id}-sol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070a16"/><stop offset="1" stop-color="#010207"/></linearGradient></defs>
+    <rect width="400" height="220" fill="url(#${id}-ciel)"/>
+    <ellipse cx="170" cy="110" rx="230" ry="34" transform="rotate(-28 170 110)" fill="url(#${id}-voie)" filter="url(#${id}-flou)"/>
+    ${etoiles(id, 31, 170, 190)}
+    <g stroke="#7f9fe8" stroke-width=".9" opacity=".7" fill="none"><path d="M40 70l34 18 30-6 26 22M74 88l-8 34M148 40l22 26 30-4 18 24"/></g>
+    <g fill="#fff"><circle cx="40" cy="70" r="1.8"/><circle cx="74" cy="88" r="2.2"/><circle cx="104" cy="82" r="1.6"/><circle cx="130" cy="104" r="1.9"/><circle cx="66" cy="122" r="1.5"/><circle cx="148" cy="40" r="1.7"/><circle cx="170" cy="66" r="2.4" fill="#ffd7a8"/><circle cx="200" cy="62" r="1.6"/><circle cx="218" cy="86" r="1.8"/></g>
+    <circle cx="246" cy="128" r="5" fill="#f3d9a6"/><ellipse cx="246" cy="128" rx="10" ry="3" fill="none" stroke="#f3d9a6" stroke-width="1.2" transform="rotate(-18 246 128)"/>
+    <text x="256" y="146" font-family="system-ui" font-size="9" font-weight="700" fill="#ffe3a1">Saturne</text>
+    <g clip-path="url(#${id}-loupe)"><rect x="240" y="20" width="120" height="120" fill="#03040c"/>${etoiles(id + 'l', 9, 40, 140).replace(/cx="([\d.]+)"/g, (_m, x) => `cx="${(250 + Number(x) / 4).toFixed(1)}"`)}
+      <g transform="translate(300 78) rotate(-30)"><ellipse rx="38" ry="15" fill="url(#${id}-coeur)" opacity=".55"/>${galaxie}<circle r="5" fill="url(#${id}-coeur)"/></g></g>
+    <circle cx="300" cy="78" r="50" fill="none" stroke="#ffd166" stroke-width="2.2"/><path d="M335 113l26 26" stroke="#ffd166" stroke-width="6" stroke-linecap="round"/>
+    <text x="252" y="20" font-family="system-ui" font-size="9" font-weight="700" fill="#ffd166" letter-spacing="1.5">M 31 · ZOOM × 400</text>
+    <path d="M0 196c30-8 50-4 74-10 10-12 14-2 22-8 8-14 12-4 18-10 40 4 70 0 104 6 30-4 60 2 90-4 22 2 44-6 92 0v50H0z" fill="url(#${id}-sol)"/>
+    <g fill="#ffd166" font-family="system-ui" font-weight="800" font-size="12" text-anchor="middle"><text x="96" y="214">SO</text><text x="200" y="214">S</text><text x="304" y="214">SE</text></g>`);
+}
+
 export const ILLUSTRATIONS: Record<string, () => string> = {
+  'planetarium.html': planetarium,
   'carte.html': carte, 'quiz.html': quiz, 'compte.html': compte, 'meteores.html': meteores, 'aurores.html': aurores,
   'cadrage.html': cadrage, 'formation.html': formation, 'polaire.html': polaire, 'atelier.html': atelier, 'traitement.html': traitement, 'seance.html': seance, 'lumiere.html': lumiere, 'chant.html': chant, 'echelle.html': echelle,
 };
