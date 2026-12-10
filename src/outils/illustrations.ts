@@ -372,6 +372,30 @@ function seance() {
     <g transform="translate(200 206)"><rect x="-14" y="-6" width="28" height="12" rx="3" fill="#2a3670"/><circle r="3.5" fill="#cfe0ff"/></g>`);
 }
 
+// ---------------------------------------------------------------- Espace membres
+
+function membres() {
+  const id = 'im';
+  // Une carte de membre avec ses badges, et trois photos du club épinglées comme des polaroïds.
+  const photo = (x: number, y: number, rot: number, fond: string) => `<g transform="translate(${x} ${y}) rotate(${rot})">
+    <rect x="-42" y="-38" width="84" height="84" rx="3" fill="#f4f1e8"/><rect x="-36" y="-32" width="72" height="62" fill="${fond}"/></g>`;
+  return svg(`<defs>${defsCommuns(id, '#060818', '#1c1a4a')}
+      <radialGradient id="${id}-neb" cx=".45" cy=".5"><stop offset="0" stop-color="#ff9ec9"/><stop offset=".45" stop-color="#9b4fd4" stop-opacity=".7"/><stop offset="1" stop-color="#0b0a20"/></radialGradient>
+      <radialGradient id="${id}-gal" cx=".5" cy=".5"><stop offset="0" stop-color="#fff6d8"/><stop offset=".3" stop-color="#cdb9ff" stop-opacity=".6"/><stop offset="1" stop-color="#05060f"/></radialGradient>
+      <linearGradient id="${id}-carte" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d2a66"/><stop offset="1" stop-color="#0e1438"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#${id}-ciel)"/>${etoiles(id, 314, 120)}
+    ${photo(268, 74, 8, `url(#${id}-neb)`)}${photo(338, 118, -6, `url(#${id}-gal)`)}
+    <g transform="translate(286 150) rotate(-3)"><rect x="-42" y="-38" width="84" height="84" rx="3" fill="#f4f1e8"/><rect x="-36" y="-32" width="72" height="62" fill="#05060f"/>
+      <circle cx="0" cy="-2" r="20" fill="#e9dfc4"/><circle cx="7" cy="-2" r="20" fill="#05060f" opacity=".85"/></g>
+    <g transform="translate(34 46)">
+      <rect width="184" height="132" rx="16" fill="url(#${id}-carte)" stroke="#ffffff33"/>
+      <circle cx="38" cy="40" r="22" fill="#ffd166" filter="url(#${id}-lueur)"/><text x="38" y="47" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="18" fill="#0a0d1f">CA</text>
+      <rect x="70" y="26" width="92" height="10" rx="5" fill="#ffffffcc"/><rect x="70" y="44" width="64" height="7" rx="3.5" fill="#ffffff55"/>
+      <rect x="16" y="76" width="152" height="6" rx="3" fill="#ffffff1a"/><rect x="16" y="76" width="104" height="6" rx="3" fill="#ffd166"/>
+      ${['#7fb2ff', '#ffd166', '#5fd39a', '#ff9ec9'].map((c, i) => `<circle cx="${30 + i * 36}" cy="108" r="12" fill="${c}"${i < 3 ? '' : ' opacity=".3"'}/><path d="M${30 + i * 36} 101 l2.2 4.6 5 .6 -3.7 3.4 1 5 -4.5 -2.5 -4.5 2.5 1 -5 -3.7 -3.4 5 -.6z" fill="#0a0d1f" opacity=".75"/>`).join('')}
+    </g>`);
+}
+
 // ---------------------------------------------------------------- Planétarium 3D
 
 function planetarium() {
@@ -407,5 +431,5 @@ function planetarium() {
 export const ILLUSTRATIONS: Record<string, () => string> = {
   'planetarium.html': planetarium,
   'carte.html': carte, 'quiz.html': quiz, 'compte.html': compte, 'meteores.html': meteores, 'aurores.html': aurores,
-  'cadrage.html': cadrage, 'formation.html': formation, 'polaire.html': polaire, 'atelier.html': atelier, 'traitement.html': traitement, 'labo.html': laboReel, 'seance.html': seance, 'lumiere.html': lumiere, 'chant.html': chant, 'echelle.html': echelle,
+  'cadrage.html': cadrage, 'formation.html': formation, 'membres.html': membres, 'polaire.html': polaire, 'atelier.html': atelier, 'traitement.html': traitement, 'labo.html': laboReel, 'seance.html': seance, 'lumiere.html': lumiere, 'chant.html': chant, 'echelle.html': echelle,
 };

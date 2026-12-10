@@ -11,7 +11,7 @@ export default defineConfig({
     target: 'es2020',
     chunkSizeWarningLimit: 800,
     rollupOptions: {
-      input: Object.fromEntries(['index', 'carte', 'quiz', 'outils', 'cadrage', 'lumiere', 'chant', 'echelle', 'compte', 'meteores', 'aurores', 'formation', 'polaire', 'atelier', 'traitement', 'seance', 'planetarium', 'labo'].map((n) => [n, resolve(import.meta.dirname, `${n}.html`)])),
+      input: Object.fromEntries(['index', 'carte', 'quiz', 'outils', 'cadrage', 'lumiere', 'chant', 'echelle', 'compte', 'meteores', 'aurores', 'formation', 'polaire', 'atelier', 'traitement', 'seance', 'planetarium', 'labo', 'membres'].map((n) => [n, resolve(import.meta.dirname, `${n}.html`)])),
     },
   },
 });

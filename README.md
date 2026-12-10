@@ -122,6 +122,14 @@ le planificateur de soirée sont sur `carte.html` ; l'ancienne adresse
   nord selon Kp, ovale OVATION sur le globe (fonds Natural Earth via
   `world-atlas`) et modèle de secours hors connexion.
 
+- **Espace membres** (`membres.html`) : fiche de membre (pseudo, instrument,
+  pratiques), progression du parcours de formation et badges (niveaux, première
+  observation, chasse aux 110 objets de Messier…), carnet d'observation
+  (transparence, turbulence, notes, export CSV), galerie photo du club et carnet
+  commun « Qui a vu… ? ». Version sans serveur : tout reste sur l'appareil, chaque
+  membre envoie sa fiche (fichier JSON) à l'animateur, qui renvoie un « pack du
+  club » à importer par tous. Photos réduites à 1600 px et gardées dans IndexedDB.
+
 - **Labo astrophoto** (`labo.html`) : les membres traitent leurs propres images,
   entièrement dans le navigateur (rien n'est envoyé sur Internet).
   - Formats : FITS (8, 16, 32 bits, flottants, mono, Bayer ou RVB ; en-têtes

@@ -14,6 +14,7 @@ const mouvement = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TUILES: [string, string, string, string][] = [
   ['planetarium.html', 'Planétarium 3D', 'Le ciel en direct depuis le terrain, de l’horizon jusqu’aux vraies photos des galaxies : visite guidée commentée, mode projection et mode nuit.', 'Émerveiller'],
   ['formation.html', 'Parcours de formation', 'Quatre niveaux, du premier regard au ciel jusqu’à l’astrophoto : leçons courtes, calculateurs, mini-quiz, badges et mode projection pour les séances au local.', 'Se former'],
+  ['membres.html', 'Espace membres', 'Votre fiche de membre, votre progression et vos badges, votre carnet d’observation, le carnet commun et la galerie photo du club.', 'Le club'],
   ['carte.html', 'Carte du ciel et soirées', 'Le ciel en direct depuis le terrain du club, la météo et le programme de la soirée d’observation avec les objets à viser.', 'Préparer la soirée'],
   ['quiz.html', 'Astro-Quiz du club', 'Le quiz à jouer ensemble sur grand écran, chacun répond sur son téléphone. Trois niveaux, profils et classement.', 'Animer'],
   ['compte.html', 'Rendez-vous du ciel', 'Compte à rebours des éclipses, étoiles filantes, oppositions et passages de l’ISS au-dessus du club.', 'Préparer la soirée'],
