@@ -64,10 +64,12 @@ create or replace function public.est_animateur() returns boolean
   as $$ select exists (select 1 from membres where id = auth.uid() and valide and animateur) $$;
 
 -- Un membre ne peut pas se valider ni se nommer animateur lui-même.
+-- (Pas « security definer » : current_user est le rôle de la requête, « authenticated » depuis le site,
+-- « postgres » depuis le SQL Editor où l'on peut tout modifier.)
 create or replace function public.proteger_roles() returns trigger
-  language plpgsql security definer set search_path = public as $$
+  language plpgsql set search_path = public as $$
 begin
-  if auth.uid() is not null and not public.est_animateur() then
+  if current_user in ('authenticated', 'anon') and not public.est_animateur() then
     if tg_op = 'INSERT' then
       new.valide := false; new.animateur := false;
     else
