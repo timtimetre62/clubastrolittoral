@@ -112,6 +112,14 @@ le planificateur de soirée sont sur `carte.html` ; l'ancienne adresse
   nord selon Kp, ovale OVATION sur le globe (fonds Natural Earth via
   `world-atlas`) et modèle de secours hors connexion.
 
+- **Espace membres** (`membres.html`) : fiche de membre (pseudo, instrument,
+  pratiques), progression du parcours de formation et badges (niveaux, première
+  observation, chasse aux 110 objets de Messier…), carnet d'observation
+  (transparence, turbulence, notes, export CSV), galerie photo du club et carnet
+  commun « Qui a vu… ? ». Version sans serveur : tout reste sur l'appareil, chaque
+  membre envoie sa fiche (fichier JSON) à l'animateur, qui renvoie un « pack du
+  club » à importer par tous. Photos réduites à 1600 px et gardées dans IndexedDB.
+
 Les distances d'étoiles (`public/outils/etoiles.json`) viennent du catalogue
 [HYG v4.1](https://github.com/astronexus/HYG-Database) (licence CC BY-SA 4.0) ;
 pour les régénérer : `node scripts/build-etoiles-distances.mjs hygdata_v41.csv`.
