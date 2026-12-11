@@ -83,11 +83,13 @@ scene.innerHTML = `
   <canvas class="etiquettes" aria-hidden="true"></canvas>
   <div class="pl-haut">
     <div class="recherche"><input id="recherche" type="search" placeholder="Chercher : Jupiter, M 31, Véga, Orion…" autocomplete="off" aria-label="Chercher un astre" aria-controls="resultats" aria-expanded="false"/>${ICONES.loupe}<ul id="resultats" class="resultats verre" role="listbox"></ul></div>
+    <button id="b-outils" class="verre" aria-expanded="false" aria-controls="pl-outils">${ICONES.reg}<span>Outils</span></button>
     <div class="lieu-badge verre">Depuis <b>${esc(lieu.nom ?? 'le terrain du club')}</b></div>
   </div>
   <div class="etat-image verre" id="etat-image" role="status"></div>
   <div class="conseil verre" id="conseil" role="status"></div>
-  <div class="pl-outils verre" role="toolbar" aria-label="Affichage">
+  <div class="pl-outils verre" id="pl-outils" role="toolbar" aria-label="Affichage">
+    <div class="tete-feuille"><b>Affichage et outils</b><button id="b-outils-fermer" aria-label="Fermer les outils">✕</button></div>
     ${[
       ['cons', 'Constellations', 'C'], ['noms', 'Noms', 'L'], ['dso', 'Ciel profond', 'D'], ['img', 'Vraies images au zoom', 'I'],
       ['voie', 'Voie lactée', 'M'], ['eq', 'Grille équatoriale', 'E'], ['az', 'Grille azimutale', 'Z'], ['ecl', 'Écliptique', 'K'],
@@ -104,7 +106,7 @@ scene.innerHTML = `
   </div>
   <aside class="fiche verre" id="fiche" aria-live="polite"></aside>
   <section class="reglages verre" id="reglages" aria-label="Réglages">
-    <h2>Réglages</h2>
+    <h2>Réglages</h2><button class="fermer" id="reg-fermer" aria-label="Fermer les réglages">✕</button>
     <label>Pollution lumineuse <input type="range" id="r-pollution" min="0" max="3" step="0.25"/><small class="note" id="r-pollution-t"></small></label>
     <label>Images du zoom profond <select id="r-releve">${RELEVES.map((r) => `<option value="${r.id}">${esc(r.nom)}</option>`).join('')}</select></label>
     <label>Taille des étoiles <input type="range" id="r-taille" min="0.6" max="2" step="0.1"/></label>
@@ -144,6 +146,21 @@ scene.innerHTML = `
   </div></div>
   <div class="chargement" id="chargement">Préparation du ciel…</div>`;
 document.body.appendChild(scene);
+
+// Au téléphone, la barre d'outils est repliée : le bouton « Outils » ouvre une feuille en bas de l'écran,
+// avec le nom de chaque bouton. Les couches restent ouvertes pour en cocher plusieurs ; les autres actions referment.
+const boutonOutils = scene.querySelector<HTMLButtonElement>('#b-outils')!;
+const ouvrirOutils = (o: boolean) => { scene.classList.toggle('outils-ouverts', o); boutonOutils.setAttribute('aria-expanded', String(o)); };
+boutonOutils.addEventListener('click', () => ouvrirOutils(!scene.classList.contains('outils-ouverts')));
+scene.querySelector('#b-outils-fermer')!.addEventListener('click', () => ouvrirOutils(false));
+scene.querySelector('#reg-fermer')!.addEventListener('click', () => scene.querySelector<HTMLButtonElement>('#b-reg')!.click());
+scene.querySelector('#pl-outils')!.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest('button');
+  if (b && !b.dataset.couche && b.id !== 'b-outils-fermer') ouvrirOutils(false);
+});
+scene.addEventListener('pointerdown', (e) => {
+  if (scene.classList.contains('outils-ouverts') && !(e.target as HTMLElement).closest('#pl-outils, #b-outils')) ouvrirOutils(false);
+});
 
 const glCanvas = $<HTMLCanvasElement>('canvas.gl', scene);
 const lab = $<HTMLCanvasElement>('canvas.etiquettes', scene);
@@ -899,7 +916,7 @@ window.addEventListener('keydown', (e) => {
     e: () => basculer('eq'), z: () => basculer('az'), k: () => basculer('ecl'), g: () => basculer('sol'), a: () => basculer('atmo'),
     n: basculerNuit, p: () => basculerProjection(), f: pleinEcran, v: () => (visite ? arreterVisite() : lancerVisite()),
     '?': () => aide.classList.toggle('ouverte'), '/': () => { champRech.focus(); },
-    Escape: () => { if (aide.classList.contains('ouverte')) aide.classList.remove('ouverte'); else if (visite) arreterVisite(); else if (etat.selection) selectionner(null); else if (etat.projection) basculerProjection(false); },
+    Escape: () => { if (scene.classList.contains('outils-ouverts')) ouvrirOutils(false); else if (aide.classList.contains('ouverte')) aide.classList.remove('ouverte'); else if (visite) arreterVisite(); else if (etat.selection) selectionner(null); else if (etat.projection) basculerProjection(false); },
   };
   for (let n = 1; n <= 8; n++) actions[String(n)] = () => animer((n - 1) * 45, 25, Math.max(etat.fov, 60), 1200);
   const f = actions[k] ?? actions[k.toLowerCase()];
