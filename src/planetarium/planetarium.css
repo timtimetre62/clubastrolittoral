@@ -107,12 +107,42 @@ body.projection .visite { bottom: 40px; }
 @media (max-width: 700px) {
   .pl-haut { right: 70px; }
   .lieu-badge { display: none; }
-  .pl-outils { max-height: calc(100% - 190px); top: 8px; right: 8px; padding: 4px; gap: 2px; }
-  .pl-outils hr { margin: 1px 4px; }
+  .pl-outils { top: 8px; right: 8px; bottom: 150px; max-height: none; padding: 4px; gap: 2px; overflow: visible;
+    display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, 44px); grid-auto-columns: 44px; align-content: start; }
+  .pl-outils hr { display: none; }
+  .pl-haut { right: 112px; }
   .pl-outils button { width: 44px; height: 44px; }
   .pl-outils button .bulle { display: none; }
   .fiche, .reglages { right: 8px; left: 8px; width: auto; top: 64px; }
   .horloge .date b { font-size: 21px; }
   .visee { display: none; }
   .visite { bottom: 150px; padding: 14px 16px; }
+}
+
+/* Téléphone en paysage (écran bas) : le ciel d'abord. Barre d'outils en colonnes pour que tous les
+   boutons tiennent sans défiler, horloge compacte, panneaux secondaires masqués. */
+@media (max-height: 520px) and (orientation: landscape) {
+  body.planetarium .nav-outils { padding-block: 2px; }
+  body.planetarium .nav-outils .retour, body.planetarium .nav-outils .actions-nav button { min-height: 40px; }
+  .pl-haut { left: 8px; top: 8px; right: 150px; }
+  .recherche { width: min(300px, 100%); }
+  .recherche input { padding-block: 8px; }
+  .recherche svg { top: 9px; }
+  .lieu-badge, .visee { display: none; }
+  .pl-outils { top: 6px; right: 6px; bottom: 6px; max-height: none; padding: 4px; gap: 2px;
+    display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, 40px); grid-auto-columns: 40px; align-content: start; overflow: visible; }
+  .pl-outils hr { display: none; }
+  .pl-outils button { width: 40px; height: 40px; border-radius: 10px; }
+  .pl-outils button svg { width: 22px; height: 22px; }
+  .pl-outils button .bulle { display: none; }
+  .pl-bas { left: 8px; bottom: 8px; right: auto; }
+  .horloge { padding: 4px 8px 4px 12px; gap: 8px; flex-wrap: nowrap; }
+  .horloge .date b { font-size: 19px; }
+  .horloge .date small { display: none; }
+  .horloge .boutons button { min-height: 40px; height: 40px; min-width: 40px; padding: 0 8px; }
+  .horloge .vitesse { min-width: 0; font-size: 12px; }
+  .fiche, .reglages { top: 8px; right: 150px; left: auto; width: min(380px, calc(100% - 170px)); max-height: calc(100% - 16px); }
+  .visite { bottom: 64px; padding: 10px 14px; width: min(640px, calc(100% - 170px)); left: 8px; transform: none; }
+  .visite h2 { font-size: 22px; } .visite p { font-size: 15px; }
+  .conseil { top: 56px; }
 }

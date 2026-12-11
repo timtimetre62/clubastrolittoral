@@ -115,7 +115,7 @@ app.innerHTML = `
   <div class="espace">
     <div class="visionneuse">
       <div class="ecran" id="ecran">
-        <div class="vide" id="vide"><b>Aucune image pour l’instant</b>Ajoutez vos fichiers à droite, ou essayez avec les images d’exemple pour découvrir le labo en deux minutes.</div>
+        <div class="vide" id="vide"><b>Aucune image pour l’instant</b>Ajoutez vos fichiers avec le panneau « Vos images », ou essayez avec les images d’exemple pour découvrir le labo en deux minutes.</div>
         <canvas id="toile" hidden></canvas><svg class="calque" id="calque"></svg><span class="etiquette" id="etiquette" hidden></span>
       </div>
       <div class="barre" id="barre-vue" hidden>
