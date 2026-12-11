@@ -1,7 +1,7 @@
 // Page d'accueil du club : ciel animé, bandeau « ce soir » et tuiles des applis.
 import * as A from 'astronomy-engine';
 import './commun'; // styles communs ; pas de barre de navigation sur le menu lui-même
-import { lieuCourant, esc } from './commun';
+import { lieuCourant, esc, RUBRIQUES, boutonNuit, brancherNuit } from './commun';
 import { ILLUSTRATIONS } from './illustrations';
 import { ESSAIMS_IMO, zhrDuJour } from './meteores-calc';
 
@@ -87,8 +87,21 @@ style.textContent = `
   .tuile:hover .fleche { background: #ffd166; color: #1d1200; transform: translateX(3px); }
   .tuile.vedette { grid-column: span 2; grid-template-rows: 300px auto; }
   @keyframes entree { to { opacity: 1; translate: 0 0; } }
+  .filtres { display: flex; gap: 8px; flex-wrap: wrap; margin: -4px 0 18px; }
+  .filtres button { border-radius: 999px; padding: 6px 16px; background: #ffffff0d; border-color: #ffffff22; font-size: 15px; }
+  .filtres button[aria-pressed=true] { background: linear-gradient(135deg, #ffd16633, #ff9ec922); border-color: #ffd16688; color: #fff; }
+  .tuile[hidden] { display: none; }
+  .surtitre .bouton-nuit { margin-left: auto; letter-spacing: 0; text-transform: none; font-size: 15px; color: var(--texte); }
+  .surtitre .bouton-nuit svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
   .pied { margin-top: 48px; padding-top: 20px; border-top: 1px solid #ffffff14; color: var(--doux); font-size: 14px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   @media (max-width: 900px) { .heros { grid-template-columns: minmax(0, 1fr); min-height: 0; } .tuile.vedette { grid-column: auto; grid-template-rows: 210px auto; } }
+  @media (max-width: 600px) {
+    .surtitre { width: 100%; }
+    .tuile, .tuile.vedette { grid-template-rows: 130px auto; }
+    .tuile b { font-size: 19px; }
+    .filtres { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * max(16px, 4vw)); padding-inline: max(16px, 4vw); scrollbar-width: none; }
+    .filtres button { flex: none; }
+  }
   @media (prefers-reduced-motion: reduce) { .tuile { opacity: 1; translate: 0 0; } }`;
 document.head.append(style);
 
@@ -162,17 +175,32 @@ document.body.append(app);
 app.innerHTML = `
   <section class="heros">
     <div>
-      <div class="surtitre">${embleme}Pernes-lès-Boulogne · Côte d’Opale</div>
+      <div class="surtitre">${embleme}<span>Pernes-lès-Boulogne · Côte d’Opale</span>${boutonNuit('nuit-accueil')}</div>
       <h1 class="titre">Club Astro Littoral</h1>
       <p class="accroche">Toutes les applis du club pour préparer les soirées, animer les réunions et émerveiller les membres. Sur ordinateur, grand écran ou téléphone.</p>
       <div class="actions"><a class="bouton cta" href="carte.html">Ouvrir la carte du ciel ${fleche}</a><a class="bouton verre" href="formation.html">Se former</a><a class="bouton verre" href="quiz.html">Lancer l’Astro-Quiz</a></div>
     </div>
     ${panneauSoir()}
   </section>
-  <div class="rubrique"><h2>Les applis du club</h2><span>${TUILES.length} applis, sans installation</span></div>
-  <div class="tuiles">${TUILES.map(([u, t, d, cat], i) => `<a class="tuile${i === 0 ? ' vedette' : ''}" href="${u}" style="animation-delay:${(0.08 * i + 0.15).toFixed(2)}s">
+  <div class="rubrique"><h2 id="titre-applis">Les applis du club</h2><span>${TUILES.length} applis, sans installation</span></div>
+  <div class="filtres" role="group" aria-label="Afficher les applis d’une rubrique">${['Toutes', ...RUBRIQUES].filter((r) => r === 'Toutes' || TUILES.some(([, , , c]) => c === r))
+    .map((r, i) => `<button type="button" data-rubrique="${r}" aria-pressed="${i === 0}">${r}</button>`).join('')}</div>
+  <div class="tuiles" aria-labelledby="titre-applis">${TUILES.map(([u, t, d, cat], i) => `<a class="tuile${i === 0 ? ' vedette' : ''}" data-rubrique="${cat}" href="${u}" style="animation-delay:${(0.08 * i + 0.15).toFixed(2)}s">
     ${ILLUSTRATIONS[u]?.() ?? ''}<div class="texte"><span class="etiquette">${cat}</span><b>${t}</b><span class="desc">${d}</span><span class="fleche">${fleche}</span></div></a>`).join('')}</div>
   <footer class="pied"><span>${esc(lieu.nom ?? 'Club Astro Littoral')} · ${lieu.lat.toFixed(2).replace('.', ',')}° N, ${lieu.lon.toFixed(2).replace('.', ',')}° E</span><span>Calculs astronomiques : astronomy-engine · étoiles : catalogue HYG</span></footer>`;
+
+brancherNuit();
+
+// Filtres par rubrique : 17 tuiles, c'est long à faire défiler au téléphone.
+const filtres = app.querySelectorAll<HTMLButtonElement>('.filtres button');
+filtres.forEach((b) => b.addEventListener('click', () => {
+  const r = b.dataset.rubrique!;
+  filtres.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  app.querySelectorAll<HTMLElement>('.tuile').forEach((t) => {
+    t.hidden = r !== 'Toutes' && t.dataset.rubrique !== r;
+    t.style.animation = 'none'; t.style.opacity = '1'; t.style.translate = '0 0';
+  });
+}));
 
 setInterval(() => { const h = document.getElementById('horloge'); if (h) h.textContent = fmtH(new Date()); }, 20e3);
 

@@ -122,7 +122,7 @@ function lancer() {
   };
   const precedent = () => { if (k > 0) { k--; revele = false; afficher(); } };
   const quitter = () => {
-    clearInterval(chrono); removeEventListener('keydown', clavier); scene.remove();
+    clearInterval(chrono); removeEventListener('keydown', clavier); scene.remove(); delete document.body.dataset.toucheN;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   };
   const clavier = (e: KeyboardEvent) => {
@@ -133,6 +133,7 @@ function lancer() {
     else if (e.key.toLowerCase() === 'f') { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen?.().catch(() => {}); }
   };
   addEventListener('keydown', clavier);
+  document.body.dataset.toucheN = 'locale'; // N bascule le mode nuit de la projection, pas celui de la page
   scene.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest<HTMLElement>('[data-a]')?.dataset.a;
     if (a === 'prec') precedent(); else if (a === 'suiv') suivant(); else if (a === 'quitter') quitter(); else if (a === 'nuit') scene.classList.toggle('nuit');

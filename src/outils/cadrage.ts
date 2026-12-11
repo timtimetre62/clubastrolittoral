@@ -25,7 +25,7 @@ style.textContent = `
   .vue img.ok { opacity: 1; }
   .vue .anneau-lune { position: absolute; left: 50%; top: 50%; aspect-ratio: 1; translate: -50% -50%; border: 1.5px dashed #ffffffcc; border-radius: 50%; pointer-events: none; }
   .planetes-rapides { display: flex; gap: 4px; flex-wrap: wrap; }
-  .planetes-rapides button { min-height: 36px; padding: 4px 10px; font-size: 14px; }
+  .planetes-rapides button { min-height: 44px; padding: 4px 10px; font-size: 14px; }
   .alerte-soleil { color: #ff8a5c; font-weight: 700; }
   .vue .chargement { position: absolute; right: 8px; bottom: 6px; font-size: 11px; color: #ffffffaa; }
   .case > div:last-child { padding: 10px 12px 12px; display: grid; gap: 2px; }

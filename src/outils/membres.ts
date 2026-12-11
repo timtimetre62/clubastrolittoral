@@ -215,7 +215,7 @@ style.textContent = `
   .obs .titre small { font-weight: 400; color: var(--doux); font-size: 14px; }
   .obs .notes { grid-column: 2 / -1; color: #cfd6f5; font-size: 15px; white-space: pre-wrap; }
   .obs .outils-obs { display: flex; gap: 6px; }
-  .obs .outils-obs button { min-height: 34px; padding: 4px 10px; font-size: 14px; }
+  .obs .outils-obs button { min-height: 44px; padding: 4px 10px; font-size: 14px; }
   .etoiles-note { color: var(--accent); letter-spacing: 1px; }
   .galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 14px; }
   .galerie button { display: block; padding: 0; border-radius: 16px; overflow: hidden; background: #02040d; text-align: left; min-height: 0; border: 1px solid #ffffff1a; }
