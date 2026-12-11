@@ -129,6 +129,15 @@ le planificateur de soirée sont sur `carte.html` ; l'ancienne adresse
   commun « Qui a vu… ? ». Version sans serveur : tout reste sur l'appareil, chaque
   membre envoie sa fiche (fichier JSON) à l'animateur, qui renvoie un « pack du
   club » à importer par tous. Photos réduites à 1600 px et gardées dans IndexedDB.
+  **En ligne (Supabase)** : le site est relié au projet Supabase du club
+  (adresse et clé publique dans `src/outils/en-ligne.ts`, remplaçables par
+  `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY`) ; les membres se connectent par un lien reçu
+  par e-mail ; fiche, progression, carnet et photos sont partagés en direct et
+  retrouvés sur chaque appareil. Un nouveau compte attend la validation d'un
+  animateur. Mise en place : créer un projet Supabase, coller
+  `supabase/schema.sql` dans le SQL Editor, ajouter l'adresse du site dans
+  Authentication → URL Configuration, puis nommer le premier animateur (voir la
+  fin du script).
 
 - **Labo astrophoto** (`labo.html`) : les membres traitent leurs propres images,
   entièrement dans le navigateur (rien n'est envoyé sur Internet).

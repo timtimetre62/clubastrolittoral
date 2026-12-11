@@ -9,6 +9,7 @@ import {
   type Profil, type Observation, type Photo, type EtatClub, CLUB_VIDE, COULEURS, nouvelId, normaliserObjet, statsCarnet,
   badgesActivite, creerFiche, lireFichier, fusionnerFiche, creerPack, nomFichier, tailleReduite,
 } from './membres-calc';
+import * as EL from './en-ligne';
 
 entete('membres.html');
 
@@ -54,8 +55,117 @@ const sauverClub = () => idbEcrire('club', club);
 
 /** Le club tel que l'appareil le connaît, avec ma fiche à jour par-dessus. */
 function vueClub(): EtatClub {
+  if (EL.enLigne && compte && serveur) {
+    // En ligne : le club vient du serveur, mon carnet et mes photos pas encore envoyées viennent de l'appareil.
+    const e = serveur.etat, mesIds = new Set(carnet.map((o) => o.id)), envoyees = new Set(e.photos.map((p) => p.id));
+    const membres = moi ? { ...e.membres, [moi.id]: { profil: moi, progression: progression(), recu: new Date().toISOString() } } : e.membres;
+    return {
+      membres,
+      observations: [...e.observations.filter((o) => o.partage && !mesIds.has(o.id)), ...carnet.filter((o) => o.partage)],
+      photos: [...e.photos, ...mesPhotos.filter((p) => !envoyees.has(p.id))],
+    };
+  }
   return moi ? fusionnerFiche(club, creerFiche(moi, progression(), carnet, mesPhotos)) : club;
 }
+
+// ---------------------------------------------------------------- En ligne : compte et synchronisation
+
+let compte: EL.Compte | null = null;
+let serveur: EL.ClubEnLigne | null = null;
+let syncEnCours: Promise<void> | null = null;
+/** Ce qui a déjà été envoyé : observation → date de modification, photos envoyées, suppressions à faire. */
+let obsEnvoyees = lire<Record<string, number>>('carnetEnvoye', {});
+let obsSupprimees = lire<string[]>('carnetSupprime', []);
+let photosEnvoyees = lire<string[]>('photosEnvoyees', []);
+const sauverSync = () => { ecrire('carnetEnvoye', obsEnvoyees); ecrire('carnetSupprime', obsSupprimees); ecrire('photosEnvoyees', photosEnvoyees); };
+
+function synchroniser(): Promise<void> {
+  syncEnCours ??= (async () => {
+    try { await faireSync(); } catch (err) { alerte(`Synchronisation impossible pour l’instant : ${(err as Error).message}`); }
+    finally { syncEnCours = null; }
+  })();
+  return syncEnCours;
+}
+
+async function faireSync() {
+  if (!compte) return;
+  const uid = compte.id;
+  let fiche = await EL.maFiche(uid);
+  if (!moi && fiche) {
+    // Nouvel appareil : on retrouve sa fiche.
+    moi = fiche.profil; ecrire('membreProfil', moi);
+  }
+  if (moi && moi.id !== uid) {
+    // La fiche locale devient celle du compte.
+    moi = { ...moi, id: uid };
+    carnet = carnet.map((o) => ({ ...o, auteur: uid })); mesPhotos = mesPhotos.map((p) => ({ ...p, auteur: uid }));
+    ecrire('membreProfil', moi); sauverCarnet(); await sauverPhotos();
+  }
+  if (!moi) return;
+  // Progression : on garde le meilleur des deux appareils.
+  const prog = progression();
+  if (fiche) {
+    for (const [k, v] of Object.entries(fiche.progression.faites ?? {})) prog.faites[k] ??= v;
+    for (const [k, v] of Object.entries(fiche.progression.quiz ?? {})) prog.quiz[k] = Math.max(prog.quiz[k] ?? 0, v);
+    ecrire('parcours', prog);
+  }
+  if (!fiche || fiche.profil.maj < moi.maj || JSON.stringify(fiche.progression) !== JSON.stringify(prog)) { await EL.enregistrerFiche(moi, prog); fiche = await EL.maFiche(uid); }
+  const aEnvoyer = carnet.filter((o) => obsEnvoyees[o.id] !== o.maj);
+  await EL.envoyerObservations(aEnvoyer);
+  for (const o of aEnvoyer) obsEnvoyees[o.id] = o.maj;
+  await EL.supprimerObservations(obsSupprimees);
+  obsSupprimees = [];
+  sauverSync();
+  for (const ph of mesPhotos.filter((x) => !photosEnvoyees.includes(x.id))) {
+    await EL.envoyerPhoto(ph);
+    photosEnvoyees.push(ph.id); sauverSync();
+  }
+  // Les photos sont maintenant sur le serveur : l'appareil n'a plus besoin d'en garder une copie.
+  mesPhotos = mesPhotos.filter((x) => !photosEnvoyees.includes(x.id)); await sauverPhotos();
+  serveur = await EL.chargerClub(uid);
+  // Observations notées sur un autre appareil.
+  const ici = new Set(carnet.map((o) => o.id));
+  const ailleurs = serveur.etat.observations.filter((o) => o.auteur === uid && !ici.has(o.id) && !obsSupprimees.includes(o.id));
+  if (ailleurs.length) {
+    carnet = [...carnet, ...ailleurs.map((o) => ({ ...o, auteurPseudo: moi!.pseudo }))];
+    for (const o of ailleurs) obsEnvoyees[o.id] = o.maj;
+    sauverCarnet(); sauverSync();
+  }
+}
+
+/** Panneau de connexion (en ligne) ou d'état du compte. */
+function panneauCompte(): string {
+  if (!EL.enLigne) return '';
+  if (!compte) {
+    return `<section class="panneau" style="margin-bottom:20px"><h2>Se connecter au club</h2>
+      <p class="note" style="margin-top:0">Entrez votre adresse e-mail : vous recevez un lien de connexion, sans mot de passe. Votre fiche, votre carnet et vos photos sont alors partagés avec les membres du club et retrouvés sur tous vos appareils.</p>
+      <form class="ligne" id="f-connexion"><label style="flex:1;min-width:220px">Adresse e-mail<input name="email" type="email" required autocomplete="email"></label><button class="principal" type="submit">Recevoir mon lien</button></form></section>`;
+  }
+  const m = serveur?.moi;
+  const etat = !m ? 'Créez votre fiche ci-dessous pour rejoindre le club en ligne.'
+    : !m.valide ? 'Votre fiche attend la validation d’un animateur du club. En attendant, votre carnet est déjà sauvegardé en ligne.'
+      : m.animateur ? 'Membre validé, animateur.' : 'Membre validé.';
+  return `<section class="panneau" style="margin-bottom:20px"><div class="ligne" style="align-items:center">
+    <div style="flex:1;min-width:220px"><b>Connecté</b> <span class="note">${esc(compte.email)}</span><br><span class="note">${etat}</span></div>
+    <button id="synchro">Synchroniser</button><button id="deconnexion">Se déconnecter</button></div></section>`;
+}
+
+function activerCompte() {
+  $<HTMLFormElement>('#f-connexion')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget as HTMLFormElement, b = f.querySelector('button')!;
+    b.disabled = true;
+    try { await EL.envoyerLien(valeur(f, 'email')); alerte('Lien envoyé : ouvrez l’e-mail sur cet appareil pour vous connecter.'); }
+    catch (err) { alerte(`Envoi impossible : ${(err as Error).message}`); b.disabled = false; }
+  });
+  $('#synchro')?.addEventListener('click', async () => { await synchroniser(); alerte('Synchronisé avec le club.'); rafraichir(); });
+  $('#deconnexion')?.addEventListener('click', async () => { await EL.deconnecter(); });
+}
+
+/** Mes photos, qu'elles soient encore sur l'appareil ou déjà sur le serveur. */
+const toutesMesPhotos = () => vueClub().photos.filter((p) => p.auteur === moi?.id);
+
+const rafraichir = () => montrer(location.hash.slice(1) || 'profil');
 
 // ---------------------------------------------------------------- Mise en page
 
@@ -170,7 +280,7 @@ function instrumentsConnus(): string[] {
 const ONGLETS: [string, string][] = [['profil', 'Mon profil'], ['carnet', 'Mon carnet'], ['galerie', 'Galerie du club'], ['club', 'Le club']];
 app.innerHTML = `
   <h1>Espace membres</h1>
-  <p class="intro">Votre fiche de membre, votre progression dans le parcours de formation, votre carnet d’observation et la galerie du club. Tout reste sur cet appareil ; pour partager, vous échangez votre fiche avec le club (onglet « Le club »).</p>
+  <p class="intro">Votre fiche de membre, votre progression dans le parcours de formation, votre carnet d’observation et la galerie du club. ${EL.enLigne ? 'Connectez-vous avec votre adresse e-mail pour partager avec les membres du club et retrouver vos données sur tous vos appareils.' : 'Tout reste sur cet appareil ; pour partager, vous échangez votre fiche avec le club (onglet « Le club »).'}</p>
   <div class="onglets" role="tablist">${ONGLETS.map(([v, t]) => `<button role="tab" data-v="${v}" aria-selected="false">${t}</button>`).join('')}</div>
   ${ONGLETS.map(([v]) => `<section class="vue" id="v-${v}" hidden></section>`).join('')}
   <dialog class="visionneuse" id="visionneuse"></dialog>
@@ -202,7 +312,7 @@ function formulaireProfil(p: Profil | null): string {
   const couleur = p?.couleur ?? COULEURS[Math.floor(Math.random() * COULEURS.length)];
   return `<section class="panneau">
     <h2>${p ? 'Modifier ma fiche' : 'Créer ma fiche de membre'}</h2>
-    ${p ? '' : '<p class="note">Votre pseudo est celui que les autres verront dans la galerie, le carnet commun et l’Astro-Quiz. Aucune adresse ni mot de passe : la fiche reste sur cet appareil.</p>'}
+    ${p ? '' : `<p class="note">Votre pseudo est celui que les autres verront dans la galerie, le carnet commun et l’Astro-Quiz. ${EL.enLigne ? 'Votre fiche n’est visible que des membres validés du club.' : 'Aucune adresse ni mot de passe : la fiche reste sur cet appareil.'}</p>`}
     <form class="fiche" id="f-profil">
       <label>Pseudo<input name="pseudo" required maxlength="40" value="${esc(pseudo)}" autocomplete="nickname"></label>
       <label>Au club depuis<input name="depuis" type="month" value="${esc(p?.depuis ?? new Date().toISOString().slice(0, 7))}"></label>
@@ -220,7 +330,7 @@ function activerFormProfil() {
   f.addEventListener('submit', (e) => {
     e.preventDefault();
     const pratique = [...f.querySelectorAll<HTMLInputElement>('[name=pratique]:checked')].map((c) => c.value) as Profil['pratique'];
-    moi = { id: moi?.id ?? nouvelId('membre'), pseudo: valeur(f, 'pseudo'), depuis: valeur(f, 'depuis'), instrument: valeur(f, 'instrument'),
+    moi = { id: moi?.id ?? compte?.id ?? nouvelId('membre'), pseudo: valeur(f, 'pseudo'), depuis: valeur(f, 'depuis'), instrument: valeur(f, 'instrument'),
       couleur: valeur(f, 'couleur') || COULEURS[0], pratique, bio: valeur(f, 'bio'), maj: Date.now() };
     ecrire('membreProfil', moi);
     // Les entrées déjà notées suivent le nouveau pseudo.
@@ -229,20 +339,21 @@ function activerFormProfil() {
     sauverCarnet(); void sauverPhotos();
     alerte('Fiche enregistrée.');
     montrer('profil');
+    if (compte) void synchroniser().then(rafraichir);
   });
   $('#annuler-profil')?.addEventListener('click', () => montrer('profil'));
 }
 
 function vueProfil() {
   const s = $('#v-profil');
-  if (!moi) { s.innerHTML = formulaireProfil(null); activerFormProfil(); return; }
+  if (!moi) { s.innerHTML = panneauCompte() + formulaireProfil(null); activerFormProfil(); activerCompte(); return; }
   const prog = progression(), ids = TOUTES_LECONS.map((l) => l.id), total = avancement(prog, ids);
   const st = statsCarnet(carnet);
   const quiz = lire<Record<string, { parties: number; justes: number; questions: number; victoires: number }>>('quizProfils', {})[moi.pseudo.trim().toLocaleLowerCase('fr').replace(/\s+/g, ' ')];
   const suivante = TOUTES_LECONS.find((l) => !prog.faites[l.id]);
   const badgesNiveau = NIVEAUX.map((n) => ({ titre: n.badge, detail: `Niveau ${n.titre}`, couleur: n.couleur, gagne: avancement(prog, n.lecons.map((l) => l.id)) === 1 }));
-  const badges = [...badgesNiveau, ...badgesActivite(carnet, mesPhotos)];
-  s.innerHTML = `
+  const badges = [...badgesNiveau, ...badgesActivite(carnet, toutesMesPhotos())];
+  s.innerHTML = `${compte ? '' : panneauCompte()}
     <section class="panneau carte-membre">${avatar(moi, 84)}
       <div style="flex:1"><h2>${esc(moi.pseudo)}</h2>
         <div class="note">${moi.depuis ? `Au club depuis ${esc(dateFr(`${moi.depuis}-01`, { month: 'long', year: 'numeric' }))}` : 'Membre du club'}${moi.instrument ? ` · ${esc(moi.instrument)}` : ''}</div>
@@ -267,7 +378,7 @@ function vueProfil() {
         <section class="panneau">
           <h2>Mon carnet en chiffres</h2>
           <div class="chiffres"><div><small>Observations</small><b>${st.observations}</b></div><div><small>Objets différents</small><b>${st.objets}</b></div>
-            <div><small>Nuits</small><b>${st.nuits}</b></div><div><small>Photos</small><b>${mesPhotos.length}</b></div></div>
+            <div><small>Nuits</small><b>${st.nuits}</b></div><div><small>Photos</small><b>${toutesMesPhotos().length}</b></div></div>
           ${quiz ? `<p class="note" style="margin:0">Astro-Quiz sur cet appareil : ${quiz.parties} partie${quiz.parties > 1 ? 's' : ''}, ${quiz.justes} bonnes réponses sur ${quiz.questions}, ${quiz.victoires} victoire${quiz.victoires > 1 ? 's' : ''}.</p>` : ''}
         </section>
         <section class="panneau" style="margin-top:20px">
@@ -277,6 +388,7 @@ function vueProfil() {
         </section>
       </div>
     </div>`;
+  activerCompte();
   $('#modifier-profil').addEventListener('click', () => { s.innerHTML = formulaireProfil(moi); activerFormProfil(); });
 }
 
@@ -325,6 +437,7 @@ function vueCarnet() {
     };
     carnet = ed ? carnet.map((x) => (x.id === o.id ? o : x)) : [...carnet, o];
     enEdition = null; sauverCarnet();
+    if (compte) void synchroniser();
     alerte(ed ? 'Observation modifiée.' : `${o.objet} ajouté à votre carnet.`);
     vueCarnet();
   });
@@ -354,7 +467,11 @@ function listeCarnet() {
     const id = b?.closest<HTMLElement>('li')?.dataset.id;
     if (!b || !id) return;
     if (b.dataset.act === 'modifier') { enEdition = id; vueCarnet(); scrollTo({ top: 0, behavior: 'smooth' }); }
-    else confirmer(b, () => { carnet = carnet.filter((o) => o.id !== id); sauverCarnet(); vueCarnet(); });
+    else confirmer(b, () => {
+      carnet = carnet.filter((o) => o.id !== id); sauverCarnet();
+      if (obsEnvoyees[id] !== undefined) { obsSupprimees.push(id); delete obsEnvoyees[id]; sauverSync(); if (compte) void synchroniser(); }
+      vueCarnet();
+    });
   };
 }
 
@@ -391,7 +508,7 @@ function vueGalerie() {
   const v = vueClub();
   const auteurs = Object.values(v.membres).map((m) => m.profil).filter((p) => v.photos.some((x) => x.auteur === p.id));
   s.innerHTML = `
-    <details class="panneau" ${mesPhotos.length ? '' : 'open'}><summary style="cursor:pointer;font-weight:700;font-size:19px">Ajouter une de mes photos</summary>
+    <details class="panneau" ${toutesMesPhotos().length ? '' : 'open'}><summary style="cursor:pointer;font-weight:700;font-size:19px">Ajouter une de mes photos</summary>
       <form class="fiche" id="f-photo" style="margin-top:14px">
         <label class="large">Image (JPEG, PNG)<input name="image" type="file" accept="image/*" required></label>
         <label>Titre<input name="titre" maxlength="120" required placeholder="La nébuleuse d’Orion depuis le terrain"></label>
@@ -426,6 +543,7 @@ function vueGalerie() {
       mesPhotos = [...mesPhotos, { id: nouvelId('photo'), auteur: moi!.id, auteurPseudo: moi!.pseudo, titre: valeur(f, 'titre'), objet: normaliserObjet(valeur(f, 'objet')),
         date: valeur(f, 'date'), materiel: valeur(f, 'materiel'), poses: valeur(f, 'poses'), traitement: valeur(f, 'traitement'), image, vignette, maj: Date.now() }];
       await sauverPhotos();
+      if (compte) { bouton.textContent = 'Envoi au club…'; await synchroniser(); }
       alerte('Photo ajoutée à la galerie.');
       vueGalerie();
     } catch {
@@ -449,7 +567,11 @@ function ouvrirPhoto(p: Photo) {
   d.onclick = (e) => { if (e.target === d) d.close(); };
   $<HTMLButtonElement>('#suppr-photo')?.addEventListener('click', (e) => confirmer(e.currentTarget as HTMLButtonElement, async () => {
     mesPhotos = mesPhotos.filter((x) => x.id !== p.id);
-    await sauverPhotos(); d.close(); vueGalerie();
+    await sauverPhotos();
+    if (compte && (photosEnvoyees.includes(p.id) || serveur?.etat.photos.some((x) => x.id === p.id))) {
+      try { await EL.supprimerPhoto(p); await synchroniser(); } catch (err) { alerte(`Suppression impossible : ${(err as Error).message}`); }
+    }
+    d.close(); vueGalerie();
   }));
 }
 
@@ -462,8 +584,12 @@ function vueLeClub() {
   const v = vueClub();
   const ids = TOUTES_LECONS.map((l) => l.id);
   const membres = Object.values(v.membres).sort((a, b) => a.profil.pseudo.localeCompare(b.profil.pseudo, 'fr'));
-  s.innerHTML = `
-    <section class="panneau">
+  const attente = serveur?.moi?.animateur ? serveur.enAttente : [];
+  s.innerHTML = `${panneauCompte()}
+    ${attente.length ? `<section class="panneau" style="margin-bottom:20px"><h2>Nouveaux membres à valider</h2><div class="membres">${attente.map((p) =>
+      `<div data-id="${esc(p.id)}">${avatar(p, 40)}<div><b>${esc(p.pseudo)}</b><br><small>${esc(p.instrument || 'sans instrument indiqué')}</small></div>
+        <div class="actions" style="grid-column:1/-1"><button class="principal" data-act="valider">Valider</button><button data-act="refuser">Refuser</button></div></div>`).join('')}</div></section>` : ''}
+    <section class="panneau"${EL.enLigne ? ' hidden' : ''}>
       <h2>Partager avec le club</h2>
       <ol class="etapes">
         <li>Chaque membre appuie sur <b>« Envoyer ma fiche »</b> et la transmet à l’animateur (WhatsApp, e-mail, clé USB). La fiche contient votre profil, votre progression, les observations partagées et vos photos.</li>
@@ -493,6 +619,15 @@ function vueLeClub() {
     $('#liste-commune').innerHTML = l.length ? l.map((o) => ligneObs(o, false)).join('') : '<li class="vide" style="display:block">Aucune observation partagée pour l’instant.</li>';
   };
   listeCommune();
+  activerCompte();
+  s.querySelectorAll<HTMLButtonElement>('[data-act=valider], [data-act=refuser]').forEach((b) => b.addEventListener('click', () => {
+    const id = b.closest<HTMLElement>('[data-id]')!.dataset.id!;
+    const agir = async () => {
+      try { await (b.dataset.act === 'valider' ? EL.validerMembre(id) : EL.refuserMembre(id)); await synchroniser(); vueLeClub(); }
+      catch (err) { alerte((err as Error).message); }
+    };
+    if (b.dataset.act === 'refuser') confirmer(b, agir); else void agir();
+  }));
   $<HTMLInputElement>('#cherche-commun').addEventListener('input', (e) => { filtreCommun = (e.target as HTMLInputElement).value; listeCommune(); });
   $('#envoyer-fiche').addEventListener('click', envoyerFiche);
   $<HTMLInputElement>('#importer').addEventListener('change', (e) => importer((e.target as HTMLInputElement).files));
@@ -535,4 +670,12 @@ async function importer(fichiers: FileList | null) {
 Promise.all([idbLire<Photo[]>('mesPhotos', []), idbLire<EtatClub>('club', CLUB_VIDE)]).then(([p, c]) => {
   mesPhotos = p; club = c;
   montrer(location.hash.slice(1) || 'profil');
+  if (!EL.enLigne) return;
+  void EL.surChangementCompte(async (c2) => {
+    const avant = compte?.id;
+    compte = c2;
+    if (!c2) { serveur = null; rafraichir(); return; }
+    if (avant === c2.id && serveur) return;
+    await synchroniser(); rafraichir();
+  });
 });
