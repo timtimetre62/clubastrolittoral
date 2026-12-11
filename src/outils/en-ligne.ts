@@ -6,8 +6,9 @@ import type { Profil, Observation, Photo, EtatClub } from './membres-calc';
 
 // L'adresse et la clé « publishable » sont faites pour être publiques : la sécurité repose sur les règles
 // d'accès de la base (supabase/schema.sql). Elles peuvent être fixées ici ou à la construction.
-const URL_PROJET = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '';
-const CLE_PUBLIQUE = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ?? '';
+// Projet Supabase du club ; VITE_SUPABASE_URL="" à la construction rend la page à sa version locale.
+const URL_PROJET = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? 'https://wylifpvncqdycchmazbk.supabase.co';
+const CLE_PUBLIQUE = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ?? 'sb_publishable_r06hPg8E5DnqVPy1sEGKKA_KxTa7KV3';
 
 export const enLigne = Boolean(URL_PROJET && CLE_PUBLIQUE);
 
