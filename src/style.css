@@ -92,7 +92,8 @@ h3 { margin: 14px 0 6px; font-size: 14px; color: var(--accent); }
   background: rgba(0, 0, 0, 0.3); color: var(--texte);
 }
 .panneau input[type=checkbox] { width: 18px; height: 18px; accent-color: #4a6ab8; }
-.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.deux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.deux input { width: 100%; min-width: 0; }
 #lieu-gps { width: 100%; margin-bottom: 8px; }
 #lieu-form button { margin-top: 8px; width: 100%; }
 .note { color: var(--doux); font-size: 12px; }

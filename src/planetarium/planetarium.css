@@ -23,7 +23,7 @@ body.planetarium .nav-outils { flex: none; }
 
 .pl-outils { position: absolute; right: 14px; top: 14px; display: flex; flex-direction: column; gap: 6px; padding: 6px; max-height: calc(100% - 120px); overflow: auto; scrollbar-width: none; }
 .pl-outils::-webkit-scrollbar { display: none; }
-.pl-outils button { width: 48px; height: 48px; min-height: 0; padding: 0; justify-content: center; border-radius: 12px; background: transparent; border-color: transparent; position: relative; }
+.pl-outils button { flex: none; width: 48px; height: 48px; min-height: 0; padding: 0; justify-content: center; border-radius: 12px; background: transparent; border-color: transparent; position: relative; }
 .pl-outils button svg { width: 24px; height: 24px; }
 .pl-outils button[aria-pressed=true] { background: #ffd16626; border-color: #ffd16666; color: #ffe3a1; }
 .pl-outils button:hover { background: #ffffff12; }
@@ -40,7 +40,7 @@ body.planetarium .nav-outils { flex: none; }
 .horloge .date small { color: var(--doux); font-size: 14px; }
 .horloge .vitesse { font-size: 13px; color: var(--accent); min-width: 9ch; text-align: center; }
 .horloge .boutons { display: flex; gap: 4px; }
-.horloge .boutons button { min-height: 40px; height: 40px; padding: 0 10px; border-radius: 10px; font-size: 15px; }
+.horloge .boutons button { min-height: 44px; height: 44px; min-width: 44px; justify-content: center; padding: 0 10px; border-radius: 10px; font-size: 15px; }
 .horloge input[type=datetime-local] { font-size: 15px; padding: 6px 8px; }
 .visee { padding: 10px 14px; font-size: 14px; color: var(--doux); font-variant-numeric: tabular-nums; text-align: right; line-height: 1.45; }
 .visee b { color: var(--texte); font-weight: 600; }
@@ -96,8 +96,6 @@ body.planetarium .nav-outils { flex: none; }
 .chargement { position: absolute; inset: 0; display: grid; place-items: center; color: var(--doux); font-size: 18px; background: #000; transition: opacity .8s; z-index: 6; }
 .chargement.fini { opacity: 0; pointer-events: none; }
 
-.filtre-nuit { position: fixed; inset: 0; pointer-events: none; z-index: 1000; display: none; background: #f00; mix-blend-mode: multiply; }
-.nuit-rouge .filtre-nuit { display: block; }
 
 /* Projection : seulement le ciel, commandes discrètes qui reviennent au mouvement de la souris */
 body.projection .nav-outils { display: none; }
@@ -109,8 +107,9 @@ body.projection .visite { bottom: 40px; }
 @media (max-width: 700px) {
   .pl-haut { right: 70px; }
   .lieu-badge { display: none; }
-  .pl-outils { max-height: calc(100% - 200px); }
-  .pl-outils button { width: 42px; height: 42px; }
+  .pl-outils { max-height: calc(100% - 190px); top: 8px; right: 8px; padding: 4px; gap: 2px; }
+  .pl-outils hr { margin: 1px 4px; }
+  .pl-outils button { width: 44px; height: 44px; }
   .pl-outils button .bulle { display: none; }
   .fiche, .reglages { right: 8px; left: 8px; width: auto; top: 64px; }
   .horloge .date b { font-size: 21px; }

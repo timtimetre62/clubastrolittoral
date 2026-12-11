@@ -88,20 +88,89 @@ export function couleurCI(ci: number): [number, number, number] {
   return [255, 170, 110];
 }
 
-// ---------------------------------------------------------------- En-tête commun
+// ---------------------------------------------------------------- Applis du club (menu commun)
 
-const OUTILS: [string, string][] = [
-  ['planetarium.html', 'Planétarium 3D'], ['membres.html', 'Espace membres'], ['formation.html', 'Formation'], ['carte.html', 'Carte du ciel'], ['polaire.html', 'Mise en station'], ['atelier.html', 'Atelier'], ['traitement.html', 'Labo de traitement'], ['labo.html', 'Labo astrophoto'], ['seance.html', 'Mode animateur'], ['cadrage.html', 'Cadrage'], ['lumiere.html', 'Voyage de la lumière'],
-  ['chant.html', 'Le ciel qui chante'], ['echelle.html', 'Système solaire à l’échelle'], ['compte.html', 'Rendez-vous du ciel'],
-  ['meteores.html', 'Étoiles filantes'], ['aurores.html', 'Aurores'],
+/** Les rubriques, dans l'ordre où on les présente (menu de l'en-tête et filtres de l'accueil). */
+export const RUBRIQUES = ['Préparer la soirée', 'Observer', 'Se former', 'Astrophoto', 'Animer', 'Émerveiller', 'Le club'] as const;
+export type Rubrique = typeof RUBRIQUES[number];
+
+/** Toutes les applis : page, nom court (menu), rubrique. */
+export const APPLIS: [string, string, Rubrique][] = [
+  ['carte.html', 'Carte du ciel et soirées', 'Préparer la soirée'], ['compte.html', 'Rendez-vous du ciel', 'Préparer la soirée'],
+  ['planetarium.html', 'Planétarium 3D', 'Observer'], ['meteores.html', 'Étoiles filantes', 'Observer'], ['aurores.html', 'Aurores boréales', 'Observer'],
+  ['formation.html', 'Parcours de formation', 'Se former'], ['polaire.html', 'Mise en station', 'Se former'], ['atelier.html', 'Atelier des réglages', 'Se former'], ['traitement.html', 'Labo de traitement guidé', 'Se former'],
+  ['labo.html', 'Labo astrophoto (vos images)', 'Astrophoto'], ['cadrage.html', 'Simulateur de cadrage', 'Astrophoto'],
+  ['quiz.html', 'Astro-Quiz', 'Animer'], ['seance.html', 'Mode animateur', 'Animer'],
+  ['lumiere.html', 'Le voyage de la lumière', 'Émerveiller'], ['chant.html', 'Le ciel qui chante', 'Émerveiller'], ['echelle.html', 'Système solaire à l’échelle', 'Émerveiller'],
+  ['membres.html', 'Espace membres', 'Le club'],
 ];
 
-export function entete(actif: string) {
+// ---------------------------------------------------------------- Mode nuit rouge commun
+
+/** Même réglage que la carte du ciel et le planétarium : on l'active une fois, il suit sur toutes les pages. */
+export const nuitActive = () => lire<{ on: boolean }>('nuitRouge', { on: false }).on;
+
+export function appliquerNuit(on = nuitActive()) {
+  document.documentElement.classList.toggle('nuit-rouge', on);
+  if (!document.querySelector('.filtre-rouge-commun')) {
+    const f = document.createElement('div');
+    f.className = 'filtre-rouge-commun';
+    f.setAttribute('aria-hidden', 'true');
+    document.body.append(f);
+  }
+  document.querySelectorAll('[data-nuit]').forEach((b) => b.setAttribute('aria-pressed', String(on)));
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#000000' : '#070b1d');
+}
+
+export function basculerNuit(on = !nuitActive()) {
+  ecrire('nuitRouge', { on });
+  appliquerNuit(on);
+  dispatchEvent(new CustomEvent('nuit-rouge', { detail: on }));
+}
+
+const LUNE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+export const boutonNuit = (classe = '') => `<button type="button" class="bouton-nuit ${classe}" data-nuit aria-pressed="false" title="Mode nuit rouge (touche N)">${LUNE}<span>Nuit</span></button>`;
+
+/** Branche les boutons nuit de la page et la touche N (sauf dans un champ de saisie). */
+export function brancherNuit(toucheN = true) {
+  document.querySelectorAll('[data-nuit]').forEach((b) => b.addEventListener('click', () => basculerNuit()));
+  if (toucheN) addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement;
+    if (e.key.toLowerCase() !== 'n' || document.body.dataset.toucheN === 'locale' || e.ctrlKey || e.metaKey || e.altKey || t.closest('input, textarea, select, [contenteditable]')) return;
+    basculerNuit();
+  });
+  // Une autre page (ou un autre onglet) a changé le réglage
+  addEventListener('storage', (e) => { if (e.key === 'nuitRouge') appliquerNuit(); });
+  appliquerNuit();
+}
+
+// ---------------------------------------------------------------- En-tête commun
+
+/**
+ * En-tête de chaque outil : retour au menu, nom de la page, menu de toutes les applis rangées par rubrique,
+ * et bouton nuit rouge. Remplace l'ancienne bande de 17 liens qui défilait de côté (illisible au téléphone).
+ * `nuit: false` pour une page qui gère déjà son propre bouton nuit (planétarium).
+ */
+export function entete(actif: string, { nuit = true } = {}) {
   const h = document.createElement('header');
   h.className = 'nav-outils';
-  h.innerHTML = `<a href="./" class="retour">← Menu du club</a><nav class="scroll">${OUTILS.map(([u, t]) =>
-    `<a href="${u}" class="${u === actif ? 'actif' : ''}">${t}</a>`).join('')}<a href="quiz.html">Astro-Quiz</a></nav>`;
+  const courante = APPLIS.find(([u]) => u === actif);
+  const groupes = RUBRIQUES.map((r) => `<div class="groupe"><h3>${r}</h3>${APPLIS.filter(([, , g]) => g === r).map(([u, t]) =>
+    `<a href="${u}"${u === actif ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</div>`).join('');
+  h.innerHTML = `<a href="./" class="retour" aria-label="Retour au menu du club"><span aria-hidden="true">←</span><span class="txt">Menu du club</span></a>
+    <span class="page-courante">${courante ? esc(courante[1]) : ''}</span>
+    <div class="actions-nav">${nuit ? boutonNuit() : ''}
+      <button type="button" class="bouton-applis" aria-expanded="false" aria-controls="menu-applis"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Applis</span></button>
+    </div>
+    <nav id="menu-applis" class="menu-applis" aria-label="Toutes les applis du club" hidden>${groupes}</nav>`;
   document.body.prepend(h);
-  const nav = h.querySelector('nav')!, act = nav.querySelector<HTMLElement>('.actif');
-  if (act) nav.scrollLeft = act.offsetLeft - nav.clientWidth / 2 + act.offsetWidth / 2;
+  const bouton = h.querySelector<HTMLButtonElement>('.bouton-applis')!, menu = h.querySelector<HTMLElement>('#menu-applis')!;
+  const ouvrir = (o: boolean, focus = false) => {
+    menu.hidden = !o; bouton.setAttribute('aria-expanded', String(o));
+    if (o && focus) (menu.querySelector<HTMLElement>('[aria-current]') ?? menu.querySelector<HTMLElement>('a'))?.focus();
+  };
+  bouton.addEventListener('click', () => ouvrir(menu.hasAttribute('hidden'), true));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hasAttribute('hidden')) { ouvrir(false); bouton.focus(); } });
+  addEventListener('pointerdown', (e) => { if (!menu.hasAttribute('hidden') && !h.contains(e.target as Node)) ouvrir(false); });
+  if (nuit) brancherNuit(); else appliquerNuit();
 }

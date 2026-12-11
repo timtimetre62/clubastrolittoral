@@ -17,7 +17,7 @@ style.textContent = `
   .ecran .etiquette { position: absolute; left: 12px; top: 10px; background: #000a; padding: 3px 10px; border-radius: 8px; font-size: 13px; color: #dfe6ff; }
   .hist { width: 100%; height: 110px; display: block; border-radius: 10px; background: #02040d; margin-top: 12px; }
   .etapes-guide { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
-  .etapes-guide button { min-height: 36px; padding: 4px 12px; font-size: 14px; }
+  .etapes-guide button { min-height: 44px; padding: 4px 12px; font-size: 14px; }
   .etapes-guide button[aria-current=true] { background: var(--accent); color: #1b1500; border-color: var(--accent); font-weight: 700; }
   .explication { font-size: 17px; min-height: 6.5em; }
   .explication b { color: #fff; }

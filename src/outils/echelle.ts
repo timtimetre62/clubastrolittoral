@@ -25,6 +25,7 @@ style.textContent = `
   .tab-echelle i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
   .fait { background: #ffd16614; border-left: 4px solid var(--accent); padding: 12px 14px; border-radius: 10px; margin: 0; }
   .leaflet-container { background: #0b1230; font: inherit; }
+  .leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font-size: 22px; }
   .etiq { background: #070b1dcc; color: #fff; border: 1px solid #ffffff40; border-radius: 6px; padding: 2px 6px; white-space: nowrap; font-size: 13px; }`;
 document.head.append(style);
 

@@ -36,7 +36,7 @@ style.textContent = `
   .vide { color: var(--doux); text-align: center; padding: 40px 20px; max-width: 46ch; min-height: 300px; display: grid; align-content: center; }
   .vide b { color: #fff; display: block; font-size: 20px; margin-bottom: 6px; }
   .barre { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .barre button { min-height: 38px; padding: 5px 12px; font-size: 14px; }
+  .barre button { min-height: 44px; padding: 5px 12px; font-size: 14px; }
   .barre button[aria-pressed=true] { border-color: var(--accent); color: #fff; background: #ffd16622; }
   .hist { width: 100%; height: 90px; display: block; border-radius: 10px; background: #02040d; }
   .loupe { display: none; gap: 6px; }

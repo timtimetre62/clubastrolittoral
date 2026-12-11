@@ -51,22 +51,49 @@ th { text-align: left; color: var(--doux); font-weight: 500; font-size: 14px; pa
 td { padding: 8px; border-bottom: 1px solid #ffffff10; }
 td.n, th.n { text-align: right; white-space: nowrap; }
 
-.nav-outils { display: flex; align-items: center; gap: 16px; padding: 10px max(16px, 4vw); border-bottom: 1px solid #ffffff14; background: #050818b8; backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); position: sticky; top: 0; z-index: 10; }
-.nav-outils .retour { flex: none; color: var(--doux); text-decoration: none; white-space: nowrap; }
-.nav-outils nav { display: flex; gap: 4px; }
-.nav-outils nav a { flex: none; color: var(--doux); text-decoration: none; padding: 6px 10px; border-radius: 8px; white-space: nowrap; font-size: 15px; }
-.nav-outils nav a { transition: color .2s, background .2s; }
-.nav-outils nav a:hover { color: var(--texte); background: #ffffff0d; }
-.nav-outils nav a.actif { background: linear-gradient(135deg, #ffd16630, #ff9ec920); color: #fff; box-shadow: inset 0 0 0 1px #ffd16655; }
+/* En-tête commun : retour au menu, page courante, nuit rouge, menu de toutes les applis rangées par rubrique */
+.nav-outils { display: flex; align-items: center; gap: 10px; padding: 6px max(12px, 4vw); padding-top: max(6px, env(safe-area-inset-top)); border-bottom: 1px solid #ffffff14; background: #050818e0; backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); position: sticky; top: 0; z-index: 50; }
+.nav-outils .retour { flex: none; color: var(--doux); text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px 0 4px; border-radius: 10px; }
+.nav-outils .retour:hover { color: var(--texte); background: #ffffff0d; }
+.nav-outils .page-courante { flex: 1; color: var(--texte); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 10px; border-left: 1px solid #ffffff1f; }
+.nav-outils .actions-nav { flex: none; display: flex; gap: 6px; margin-left: auto; }
+.nav-outils .actions-nav button { min-height: 44px; padding: 6px 12px; }
+.nav-outils svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.bouton-nuit[aria-pressed=true], .bouton-applis[aria-expanded=true] { background: #ffd16626; border-color: #ffd16688; color: #ffe3a1; }
+.menu-applis { position: absolute; top: 100%; right: max(12px, 4vw); width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 80px); overflow: auto; overscroll-behavior: contain;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 18px; padding: 14px 16px 16px; margin-top: 6px;
+  background: #070b1df5; border: 1px solid #ffffff26; border-radius: 16px; box-shadow: 0 30px 70px -20px #000; }
+.menu-applis[hidden] { display: none; }
+.menu-applis .groupe { display: flex; flex-direction: column; }
+.menu-applis h3 { margin: 6px 0 2px; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: #9fb2ff; font-weight: 600; }
+.menu-applis a { color: var(--texte); text-decoration: none; min-height: 44px; display: flex; align-items: center; padding: 4px 10px; margin: 0 -10px; border-radius: 10px; }
+.menu-applis a:hover { background: #ffffff10; }
+.menu-applis a[aria-current=page] { background: linear-gradient(135deg, #ffd16630, #ff9ec920); box-shadow: inset 0 0 0 1px #ffd16655; color: #fff; }
+@media (max-width: 560px) {
+  .nav-outils .retour .txt, .nav-outils .actions-nav button span { display: none; }
+  .nav-outils .retour { font-size: 22px; padding: 0 12px; }
+  .nav-outils .actions-nav button { width: 44px; padding: 0; justify-content: center; }
+  .nav-outils .page-courante { padding-left: 0; border-left: 0; }
+  .menu-applis { right: 8px; left: 8px; width: auto; grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 380px) { .menu-applis { grid-template-columns: 1fr; } }
+
+/* Mode nuit rouge commun à toutes les pages : un calque rouge en « multiplication » garde la vision de nuit */
+.filtre-rouge-commun { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; display: none; background: #f00; mix-blend-mode: multiply; }
+.nuit-rouge .filtre-rouge-commun { display: block; }
+
+/* Cibles tactiles : cases, curseurs et petits boutons assez grands pour un doigt (ganté, de nuit) */
+input[type=checkbox], input[type=radio] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; margin: 0; }
+input[type=range] { min-height: 32px; }
+@media (pointer: coarse) {
+  input[type=range] { min-height: 40px; }
+  label:has(> input[type=checkbox]), label:has(> input[type=radio]) { min-height: 40px; }
+}
 .page > * { animation: monte .6s cubic-bezier(.2,.8,.2,1) both; }
 .page > *:nth-child(2) { animation-delay: .06s; } .page > *:nth-child(3) { animation-delay: .12s; } .page > *:nth-child(n+4) { animation-delay: .18s; }
 @keyframes monte { from { opacity: 0; transform: translateY(14px); } }
 
 @media (max-width: 800px) {
   .grille2 { grid-template-columns: minmax(0, 1fr); }
-  .nav-outils { flex-wrap: wrap; gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-/* Barre de navigation : défilement sans barre visible (Windows affichait une barre grise) */
-.nav-outils nav { scrollbar-width: none; }
-.nav-outils nav::-webkit-scrollbar { display: none; }

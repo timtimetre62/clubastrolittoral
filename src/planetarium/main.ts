@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as A from 'astronomy-engine';
 import '../outils/commun';
-import { $, esc, lire, ecrire, lieuCourant, entete, NOMS_FR } from '../outils/commun';
+import { $, esc, lire, ecrire, lieuCourant, entete, NOMS_FR, basculerNuit as basculerNuitCommun } from '../outils/commun';
 import { chargerDonnees, type DonneesCiel } from '../data';
 import { chargerDso, visibleAuZoom, accepte, FILTRE_DEFAUT, NOMS_FAMILLES, COULEURS, designation, type Dso } from '../dso';
 import { evenements, evenementsFixe, constellationDe, type Vec3, type Mat3 } from '../astro';
@@ -18,7 +18,7 @@ import { RECITS_DSO, RECITS_ETOILES, RECITS_CORPS, type Recit } from './textes';
 import './planetarium.css';
 
 document.body.classList.add('planetarium');
-entete('planetarium.html');
+entete('planetarium.html', { nuit: false }); // le bouton nuit est dans la barre d'outils du ciel
 const lieu = lieuCourant();
 const MOUVEMENT = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -144,9 +144,6 @@ scene.innerHTML = `
   </div></div>
   <div class="chargement" id="chargement">Préparation du ciel…</div>`;
 document.body.appendChild(scene);
-const filtreNuit = document.createElement('div');
-filtreNuit.className = 'filtre-nuit';
-document.body.appendChild(filtreNuit);
 
 const glCanvas = $<HTMLCanvasElement>('canvas.gl', scene);
 const lab = $<HTMLCanvasElement>('canvas.etiquettes', scene);
@@ -659,7 +656,7 @@ function basculer(k: keyof Couches) {
 }
 scene.querySelectorAll<HTMLButtonElement>('[data-couche]').forEach((b) => b.addEventListener('click', () => basculer(b.dataset.couche as keyof Couches)));
 $('#b-nuit', scene).addEventListener('click', () => basculerNuit());
-function basculerNuit() { etat.nuitRouge = !etat.nuitRouge; ecrire('nuitRouge', { on: etat.nuitRouge }); majBoutons(); }
+function basculerNuit() { etat.nuitRouge = !etat.nuitRouge; basculerNuitCommun(etat.nuitRouge); majBoutons(); }
 
 let minuterieCalme = 0;
 function reveilProjection() {
