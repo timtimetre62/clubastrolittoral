@@ -95,6 +95,13 @@ style.textContent = `
   .surtitre .bouton-nuit svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
   .pied { margin-top: 48px; padding-top: 20px; border-top: 1px solid #ffffff14; color: var(--doux); font-size: 14px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   @media (max-width: 900px) { .heros { grid-template-columns: minmax(0, 1fr); min-height: 0; } .tuile.vedette { grid-column: auto; grid-template-rows: 210px auto; } }
+  @media (max-width: 600px), (max-height: 520px) {
+    .heros { padding-top: 12px; gap: 18px; }
+    .titre { font-size: clamp(38px, 11vw, 56px); margin-bottom: 12px; }
+    .accroche { font-size: 16px; margin-bottom: 16px; }
+    .actions a { padding: 11px 16px; font-size: 16px; }
+    .rubrique { margin-top: 18px; }
+  }
   @media (max-width: 600px) {
     .surtitre { width: 100%; }
     .tuile, .tuile.vedette { grid-template-rows: 130px auto; }

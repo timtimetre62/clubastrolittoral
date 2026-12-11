@@ -97,3 +97,35 @@ input[type=range] { min-height: 32px; }
   .grille2 { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---------------------------------------------------------------- Téléphone : l'outil d'abord
+   Au téléphone (portrait comme paysage), le grand titre et le texte d'introduction occupaient tout le
+   premier écran : l'outil n'apparaissait qu'après avoir fait défiler. On compacte le haut de page. */
+@media (max-width: 600px), (max-height: 520px) {
+  .page { padding-top: 12px; }
+  h1 { font-size: clamp(26px, 7vw, 32px); margin: 0 0 6px; }
+  .intro { font-size: 15px; margin-bottom: 12px; }
+  .intro.repliee { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin-bottom: 2px; }
+  .lire-suite { min-height: 36px; padding: 0; border: 0; background: none; color: var(--accent); font-size: 14px; margin-bottom: 10px; }
+  h2 { font-size: 21px; }
+  .panneau { padding: 14px; border-radius: 14px; }
+  /* En-tête qui s'efface quand on descend, revient dès qu'on remonte */
+  .nav-outils { transition: transform .25s ease; }
+  .nav-outils.efface { transform: translateY(-100%); }
+}
+/* Paysage sur téléphone : les figures rondes ou carrées tiennent dans la hauteur de l'écran */
+@media (max-height: 520px) and (orientation: landscape) {
+  .nav-outils { padding-block: 2px; }
+  .nav-outils .retour, .nav-outils .actions-nav button { min-height: 40px; }
+  .rond, .carre, .viseur, .dome-fig, .globe-fig { max-width: calc(100svh - 64px) !important; }
+  .fig { min-height: min(360px, calc(100svh - 64px)); }
+  .horizon-fig { max-height: calc(100svh - 64px); }
+}
+@media (max-width: 600px), (max-height: 520px) {
+  /* Onglets sur une seule ligne qui défile, au lieu de trois lignes de boutons */
+  .page .onglets { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * max(16px, 4vw)); padding: 2px max(16px, 4vw); margin-bottom: 12px; }
+  .page .onglets::-webkit-scrollbar { display: none; }
+  .page .onglets button { flex: none; }
+  /* Les grandes figures laissent voir leurs réglages sans faire défiler tout un écran */
+  .page .chant-fig { min-height: min(56svh, 460px); }
+}

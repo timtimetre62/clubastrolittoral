@@ -35,7 +35,7 @@ label.case input, .niveaux input, .bonne-ed input { width: 20px; height: 20px; f
 .etroit { max-width: 460px; text-align: left; }
 .etroit.large { max-width: 640px; }
 .tete { display: flex; justify-content: space-between; }
-.retour { background: none; border: none; color: var(--doux); text-decoration: none; padding: 8px 0; min-height: 0; }
+.retour { background: none; border: none; color: var(--doux); text-decoration: none; padding: 8px 0; min-height: 44px; display: inline-flex; align-items: center; }
 h1 { font-size: clamp(34px, 6vw, 60px); line-height: 1.05; letter-spacing: -.02em; margin: 0; text-wrap: balance; }
 h1 span { font-size: .45em; color: var(--doux); font-weight: 500; letter-spacing: 0; }
 h2 { font-size: 28px; margin: 0; }
@@ -171,3 +171,19 @@ h2 { font-size: 28px; margin: 0; }
 .jauge i { display: block; height: 100%; background: var(--vert); }
 button.petit { min-height: 36px; padding: 4px 10px; }
 .top small.justes { color: var(--doux); }
+
+/* Téléphone en paysage : on va droit au code de la partie, et les réponses tiennent sur l'écran */
+@media (max-height: 520px) and (orientation: landscape) {
+  .formes-deco, .choisi { display: none; }
+  h1 { font-size: 30px; }
+  .centre { gap: 10px; }
+  .rejoindre { padding: 10px 14px; }
+  #code { font-size: 22px; }
+  .choix-accueil { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .choix-accueil button { padding: 10px; }
+  .enonce-j { font-size: 17px; margin: 4px 0; }
+  .boutons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .boutons.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reponses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reponses li { min-height: 56px; padding: 10px 16px; font-size: 20px; }
+}

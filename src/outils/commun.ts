@@ -149,9 +149,9 @@ export function brancherNuit(toucheN = true) {
 /**
  * En-tête de chaque outil : retour au menu, nom de la page, menu de toutes les applis rangées par rubrique,
  * et bouton nuit rouge. Remplace l'ancienne bande de 17 liens qui défilait de côté (illisible au téléphone).
- * `nuit: false` pour une page qui gère déjà son propre bouton nuit (planétarium).
+ * `toucheN: false` pour une page qui gère déjà la touche N elle-même (planétarium).
  */
-export function entete(actif: string, { nuit = true } = {}) {
+export function entete(actif: string, { nuit = true, toucheN = true } = {}) {
   const h = document.createElement('header');
   h.className = 'nav-outils';
   const courante = APPLIS.find(([u]) => u === actif);
@@ -172,5 +172,33 @@ export function entete(actif: string, { nuit = true } = {}) {
   bouton.addEventListener('click', () => ouvrir(menu.hasAttribute('hidden'), true));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hasAttribute('hidden')) { ouvrir(false); bouton.focus(); } });
   addEventListener('pointerdown', (e) => { if (!menu.hasAttribute('hidden') && !h.contains(e.target as Node)) ouvrir(false); });
-  if (nuit) brancherNuit(); else appliquerNuit();
+  if (nuit) brancherNuit(toucheN); else appliquerNuit();
+  compacterTelephone(h, () => !menu.hasAttribute('hidden'));
+}
+
+/** Au téléphone : texte d'introduction replié sur deux lignes, en-tête qui s'efface en descendant. */
+const petitEcran = matchMedia('(max-width: 600px), (max-height: 520px)');
+function compacterTelephone(h: HTMLElement, menuOuvert: () => boolean) {
+  const replier = () => {
+    if (!petitEcran.matches) return;
+    document.querySelectorAll<HTMLElement>('.page > .intro:not([data-repli])').forEach((p) => {
+      p.dataset.repli = '1';
+      p.classList.add('repliee');
+      if (p.scrollHeight <= p.clientHeight + 2) { p.classList.remove('repliee'); return; }
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'lire-suite'; b.textContent = 'Lire la suite';
+      b.addEventListener('click', () => { p.classList.remove('repliee'); b.remove(); });
+      p.after(b);
+    });
+  };
+  // Les pages remplissent leur contenu juste après l'en-tête
+  requestAnimationFrame(() => requestAnimationFrame(replier));
+  let dernier = scrollY;
+  addEventListener('scroll', () => {
+    const y = scrollY;
+    if (!petitEcran.matches || menuOuvert() || y < 80) h.classList.remove('efface');
+    else if (y > dernier + 6) h.classList.add('efface');
+    else if (y < dernier - 6) h.classList.remove('efface');
+    dernier = y;
+  }, { passive: true });
 }

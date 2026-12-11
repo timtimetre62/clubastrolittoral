@@ -18,7 +18,7 @@ import { RECITS_DSO, RECITS_ETOILES, RECITS_CORPS, type Recit } from './textes';
 import './planetarium.css';
 
 document.body.classList.add('planetarium');
-entete('planetarium.html', { nuit: false }); // le bouton nuit est dans la barre d'outils du ciel
+entete('planetarium.html', { toucheN: false }); // la touche N est gérée plus bas avec les autres raccourcis
 const lieu = lieuCourant();
 const MOUVEMENT = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -657,6 +657,8 @@ function basculer(k: keyof Couches) {
 scene.querySelectorAll<HTMLButtonElement>('[data-couche]').forEach((b) => b.addEventListener('click', () => basculer(b.dataset.couche as keyof Couches)));
 $('#b-nuit', scene).addEventListener('click', () => basculerNuit());
 function basculerNuit() { etat.nuitRouge = !etat.nuitRouge; basculerNuitCommun(etat.nuitRouge); majBoutons(); }
+// Bouton Nuit de l'en-tête (ou autre onglet) : on garde l'état du planétarium d'accord
+addEventListener('nuit-rouge', (e) => { etat.nuitRouge = (e as CustomEvent<boolean>).detail; majBoutons(); });
 
 let minuterieCalme = 0;
 function reveilProjection() {
